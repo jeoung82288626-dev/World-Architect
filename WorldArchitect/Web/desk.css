@@ -1,0 +1,68 @@
+/* The manuscript and its references share one form, including while focused. */
+:root,.themePreview {
+  --active-edge:color-mix(in srgb,var(--accent) 55%,var(--edge));
+  --muted-surface:color-mix(in srgb,var(--paper) 60%,var(--chrome));
+  --spacing:clamp(16px,1.6vw,26px);
+}
+.modalHead:has(#writeMode) { justify-content:flex-start; gap:8px }
+#showReferences { margin-left:auto; color:var(--dim) }
+#showReferences[aria-expanded=true] { color:var(--accent); background:var(--glow) }
+#writeMode { margin-left:0; margin-right:2px }
+.referenceDesk { display:none }
+dialog.recordEditor.referencing { width:min(96vw,1250px); height:92dvh; max-width:96vw }
+dialog.referencing form {
+  height:100%; max-height:none; display:grid; grid-template-columns:minmax(0,1fr) clamp(290px,31vw,404px);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+}
+.referencing .modalHead,.referencing .writingTools,.referencing #formError,.referencing footer { grid-column:1/-1 }
+.referencing footer { grid-row:5 }
+.referencing .modalBody { min-width:0; grid-area:3/1 }
+.referencing .referenceDesk {
+  display:flex; flex-flow:column; grid-area:3/2; border-left:1px solid var(--edge);
+  min-height:0; background:var(--muted-surface); min-width:0;
+}
+.refBar,.refSearch,.refTools { display:flex; align-items:center; padding:10px 17px; gap:8px }
+.refBar { justify-content:space-between; padding-block:7px 2px }
+.refBar .icon { width:27px; height:27px }
+.refSearch { padding-block:7px 10px }
+.refSearch select { width:auto; padding:6px 7px; font-size:var(--control) }
+.refSearch .searchBox { min-width:0; flex:1 }
+.refSearch .searchBox input { padding-block:7px }
+.refHits { flex:0 1 31%; min-height:56px; border-block:1px solid var(--line); padding-block:4px }
+.refHits button { width:100%; border-radius:0; padding:8px 18px; text-align:left; justify-content:start; gap:10px; font-size:var(--control) }
+.refHits button span { text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+.refHits small { margin-left:auto; font-weight:430 }
+.refHits button.active { color:var(--accent); background:var(--glow); box-shadow:inset 3px 0 var(--accent) }
+.refPreview { flex:1; padding:19px var(--spacing); background:var(--paper) }
+.refPreview h3 { margin:4px 0 12px; font-size:var(--heading) }
+.refPreview h4,.refPreview summary { margin:14px 0 4px; font-size:var(--control); color:var(--accent) }
+.refPreview p { white-space:pre-wrap; line-height:1.76 }
+.refTools { border-top:1px solid var(--line); justify-content:end; flex-wrap:wrap }
+.refTools:empty { display:none }
+.refTools button { padding-inline:9px; font-size:var(--control) }
+.referencing .writingPath.pair > :not(.writingPath),.writing .writingPath.pair > :not(.writingPath) { display:none }
+.referencing:not(.writing) .modalBody { padding-inline:18px }
+.referencing.writing .writingPath textarea { padding-inline:7% }
+.archiveList { border-block:1px solid var(--edge) }
+.archiveList label { padding:11px 2px; gap:12px }
+.archiveList label + label { border-top:1px solid var(--line) }
+.archiveList label:hover { background:var(--hover) }
+.archiveDialog :is(#importProgress,#backupProgress) { font-size:var(--control); color:var(--accent) }
+.archiveDialog :is(#importProgress,#backupProgress):empty { display:none }
+@media (max-width:960px), (max-height:640px) {
+  .refBar { display:none }
+  .refSearch,.refTools { padding:8px 12px }
+  .refHits button { padding:6px 13px }
+  .refPreview { padding:10px 14px }
+  .modalHead:has(#writeMode) { gap:4px; padding-inline:14px }
+}
+dialog.printDialog { width:min(960px,94vw) }
+.printDialog .modalBody { display:grid; padding:0; gap:0; grid-template-columns:minmax(238px,31%) 1fr; height:min(65vh,580px) }
+.printOptions { display:flex; flex-flow:column; gap:17px; padding:22px; overflow:auto; background:var(--muted-surface); border-right:1px solid var(--edge) }
+.printOptions p { color:var(--dim); font-size:var(--control); line-height:1.7 }
+.printOptions p:first-of-type { border-top:1px solid var(--edge); padding-top:18px }
+.printOptions p svg { vertical-align:middle; margin-right:3px }
+.printOptions select { text-overflow:ellipsis }
+.printPreview { min-width:0; min-height:0; display:flex; flex-flow:column }
+.printPreview > div { padding:14px 22px; border-bottom:1px solid var(--line) }
+#printCopy { padding:19px var(--spacing); margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:var(--reading)/1.8 var(--font) }

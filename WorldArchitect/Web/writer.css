@@ -1,0 +1,44 @@
+/* Draft and recovery views */
+.utilities .saved { padding:6px 8px; font-weight:520; gap:6px; margin-right:3px }
+.utilities .saved.pending { background:var(--glow); color:var(--accent) }
+.utilities .saved.pending svg { color:var(--accent) }
+@media(max-width:1070px) {
+  .utilities .saved { display:flex; margin-right:0 }
+  .utilities .saved span { display:none }
+}
+dialog.vaultDialog { width:min(94vw,660px) }
+.vaultDialog .modalBody { padding:0; gap:0 }
+.vaultIntro { padding:20px 24px 18px; display:grid; gap:12px }
+.vaultIntro .row { flex-wrap:wrap }
+.vaultIntro p,.vaultNote { color:var(--dim); font-size:var(--control); line-height:1.65 }
+.vaultNote { background:var(--base); padding:12px 24px; border-block:1px solid var(--line) }
+#storedEntries { padding:4px 24px 22px }
+#storedEntries h4 { margin:18px 0 5px; color:var(--accent) }
+.restoreRow { display:flex; gap:12px; align-items:center; padding:15px 0 }
+.restoreRow + .restoreRow { border-top:1px solid var(--line) }
+.restoreRow > svg { color:var(--dim) }
+.restoreRow small { white-space:normal }
+.vaultDialog .lineText small { font-variant-numeric:tabular-nums }
+
+/* Full size text editing keeps the original input and selection. */
+#writeMode { margin-left:auto; margin-right:12px }
+.writingTools { flex:none; display:flex; align-items:center; gap:12px; padding:9px 24px; background:var(--base); border-bottom:1px solid var(--line); color:var(--dim); font-size:var(--caption) }
+#writeField { width:auto; background:var(--paper); padding:4px 8px; font-weight:550 }
+#letterCount { font-variant-numeric:tabular-nums }
+dialog.recordEditor.writing { width:min(96vw,1060px); height:92dvh }
+.writing form { height:100%; max-height:none }
+.writing .modalBody { padding:0; flex:1; min-height:0 }
+.writing .modalBody > :not(.writingPath),.writing .narrative > :not(.writingPath),.writing #addField { display:none }
+.writing .writingPath { display:flex; flex-direction:column; flex:1; min-height:0; gap:0; font-size:0 }
+.writing .writingPath textarea {
+  width:100%; flex:1; min-height:0; resize:none; border:0; border-radius:0;
+  padding:36px max(6%,(100% - 760px)/2) 64px; background:var(--paper);
+  font-size:calc(var(--size) + 2px); line-height:1.95; box-shadow:none; caret-color:var(--accent);
+}
+.writing textarea:focus { outline:none }
+.writing textarea::selection { background:color-mix(in srgb,var(--accent) 30%,transparent) }
+@media(max-height:660px) {
+  .writingTools { padding-block:5px }
+  .writing .writingPath textarea { padding-block:20px }
+  .recordEditor .modalHead,.recordEditor footer { padding-block:9px }
+}

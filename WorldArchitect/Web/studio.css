@@ -1,0 +1,87 @@
+/* Timeline and map editions */
+.toolHeading label.inline { white-space:nowrap; color:var(--dim); font-size:.95em }
+#compareEra { max-width:min(42vw,380px); color:var(--ink) }
+.periodPage,.reviewPage { padding:24px var(--edgePad) 48px; margin:auto; max-width:1140px; display:grid; gap:16px }
+.periodPage .sheet { padding:19px 24px; display:grid; gap:14px }
+.periodPage .sheet .row { gap:10px }
+.periodPage .sheet h3 { line-height:1.5 }
+.periodSymbol { color:var(--accent); background:var(--glow); width:44px; height:44px; display:grid; place-items:center; border-radius:50%; flex:none }
+.periodPage details { font-size:.94em }
+.periodPage details button { display:flex; width:100%; font-size:1em; text-align:left; white-space:normal; justify-content:start }
+.periodPage details button span,.periodSummary { color:var(--dim); font-size:.95em }
+.periodPage details button span { margin-left:auto }
+.periodPage .outline { flex:none }
+@media(max-width:1120px) {
+  .toolTabs { gap:3px; padding:9px 12px }
+  .toolTabs button { padding-inline:9px; gap:6px }
+}
+@media(max-width:910px) {
+  .toolTabs button { padding-inline:7px; font-size:.93em }
+  .toolTabs button:not(.active) svg { display:none }
+}
+
+/* Branch editor and path tracing */
+.incoming,.choiceRow { padding:13px; background:var(--base); border:1px solid var(--line); border-radius:var(--radius) }
+.incoming b { color:var(--accent) }
+.choiceRow,.incoming .pair,.choiceRow .pair { margin-top:10px }
+.choiceRow .row { gap:4px }
+.choiceRow input,.choiceRow select,.incoming input { background:var(--paper) }
+.choiceList + small { display:block; margin-top:9px }
+.switchFlow { display:flex; gap:3px; padding:3px; background:var(--well); border-radius:var(--radius); border:1px solid var(--edge) }
+.switchFlow button { padding:6px 11px; font-size:var(--control); color:var(--dim) }
+#sceneJump { max-width:clamp(150px,18vw,300px); text-overflow:ellipsis }
+.flowCanvas { display:flex; position:relative; min-width:0; flex:1 }
+.graphPort { display:flex; cursor:grab; touch-action:none; padding:10px 0 53px;
+  background:radial-gradient(var(--line) .9px,transparent 1px) center / 18px 18px,var(--base) }
+.graphPort:active { cursor:grabbing }
+.graphPaper { position:relative; flex:none; margin:auto }
+.graphZoom { position:absolute; bottom:15px; left:20px; display:flex; padding:3px; background:var(--paper); box-shadow:0 2px 6px #0003; border:1px solid var(--edge); border-radius:var(--radius) }
+.graphZoom .compact { min-width:65px }
+.sceneNode { position:absolute; width:188px; height:94px; padding:11px 15px; background:var(--paper); border:1px solid var(--quiet);
+  border-radius:8px; align-items:stretch; flex-direction:column; justify-content:flex-start; box-shadow:0 5px 14px #0001 }
+.sceneNode.current { background:var(--glow); border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent) }
+.sceneNode small { display:flex; align-items:center; gap:4px; color:var(--accent); font-size:.84em }
+.sceneNode[data-type="시작"] small { color:color-mix(in srgb,#27a583 72%,var(--ink)) }
+.sceneNode[data-type="결말"] small { color:color-mix(in srgb,#9670d5 72%,var(--ink)) }
+.sceneNode small span { color:var(--dim); font-size:.92em; margin-left:auto }
+.sceneNode strong { text-align:left; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.45; font-size:14px }
+.flowLabel { position:absolute; transform:translate(-50%,-50%); max-width:119px; display:block; text-overflow:ellipsis; overflow:hidden;
+  background:var(--paper); padding:4px 9px; border:1px solid var(--quiet); border-radius:var(--radius); color:var(--dim); font-size:var(--caption) }
+.flowLabel.hot,.flowLabel:hover { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 60%,transparent) }
+.flowInfo { flex:0 0 clamp(300px,28vw,470px); min-width:0; padding:20px var(--gutter); border-left:1px solid var(--edge); background:var(--paper) }
+.flowInfo h2 { margin:14px 0; font-size:var(--title) }
+.flowInfo .linkList { margin-top:18px; gap:7px }
+.routeBox { margin-top:22px; border-top:1px solid var(--line); padding-top:17px; display:grid; gap:10px }
+.routeBox h4 { font-size:var(--size); color:var(--accent) }
+.pathOption { border:1px solid var(--line); padding:12px 13px; background:var(--base); white-space:normal; text-align:left; justify-content:space-between }
+.pathOption:hover { border-color:var(--accent) }
+.pathOption small { display:block; margin-top:6px; line-height:1.55 }
+.pathOption svg { color:var(--accent) }
+.routeBox > .outline { padding:10px }
+.routeBox .row { justify-content:space-between }
+ 
+/* Consistency review */
+.reviewPage { grid-template-columns:minmax(0,1fr) }
+.reviewSummary,.reviewPage .sheet { display:grid; gap:12px }
+.reviewSummary { margin-bottom:6px }
+.reviewSummary .row { gap:24px; color:var(--dim) }
+.reviewSummary strong { color:var(--accent) }
+.reviewSummary strong:first-child { color:var(--danger) }
+.reviewSummary svg { margin-right:4px }
+.reviewPage .sheet { padding:18px 23px; gap:9px }
+.reviewPage h3 { font-size:var(--heading) }
+.reviewPage .row > button { flex:none }
+.checkTag { color:var(--accent); background:var(--glow); font-size:var(--caption); padding:4px 9px; border-radius:6px; flex:none }
+.checkTag.error { color:var(--danger); background:color-mix(in srgb,var(--base) 88%,var(--danger)) }
+.reviewPage .linkList { gap:8px; margin-top:5px }
+.reviewPage .linkList button { color:var(--dim); background:var(--base); padding:7px 10px }
+.reviewPage .linkList button:hover { color:var(--accent) }
+.reviewPage .linkList svg { width:15px }
+@media(max-width:940px) {
+  .toolHeading { padding:12px 15px }
+  .toolHeading h2 { font-size:1.3em }
+  .switchFlow svg { display:none }
+  .toolHeading .primary { padding-inline:10px }
+  .flowInfo { flex-basis:275px }
+  .reviewSummary .row { gap:12px }
+}

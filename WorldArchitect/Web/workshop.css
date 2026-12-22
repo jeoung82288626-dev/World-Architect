@@ -1,0 +1,119 @@
+/* Record editor and map markers */
+.marker.hasMap:after { content:'↗'; position:absolute; font-weight:700; top:-8px; right:-10px; width:18px; height:18px; background:var(--accent); color:var(--on); border-radius:50%; line-height:18px; box-shadow:0 1px 5px #0008 }
+.linkList button,.detail dd button { white-space:normal; max-width:100%; text-align:left }
+.detail dd button { display:flex; padding-left:0; margin-top:5px }
+.narrative { display:grid; gap:17px }
+.templatePicker { padding:10px; background:var(--chrome); border:1px solid var(--edge); border-radius:var(--radius) }
+.templatePicker svg { color:var(--accent) }
+.templatePicker button { flex:none }
+.templatePicker small:not(:empty) { display:block; padding-top:6px }
+#dialog select { text-overflow:ellipsis }
+#dialog .linkOptions .inline { flex-wrap:wrap }
+
+/* Workshop navigation */
+.workshop { flex-direction:column; --edgePad:var(--gutter) }
+.toolTabs {
+  gap:6px; padding:9px var(--edgePad); background:var(--base); border-bottom:1px solid var(--edge);
+  overflow:auto; flex:none;
+}
+.toolTabs button { color:var(--dim); padding:8px 13px; font-size:var(--control); flex:none }
+.toolTabs .active,.switchFlow .active {
+  background:var(--glow); color:var(--accent); font-weight:640; border-color:color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.toolHeading {
+  display:flex; align-items:center; flex:none; padding:12px var(--edgePad); gap:12px;
+  background:var(--chrome); border-bottom:1px solid var(--edge);
+}
+.toolHeading h2 { white-space:nowrap }
+.toolHeading select,.questContent select { padding:7px 9px; width:auto; font-size:var(--control) }
+.toolHeading .searchBox { flex:0 1 250px }
+.toolHeading .primary { min-height:38px; padding-inline:15px }
+.toolBody,.splitView { display:flex; flex:1; min-height:0; min-width:0 }
+.toolBody p { white-space:pre-wrap; line-height:1.75 }
+.toolBody .linkList:empty { display:none }
+.toolBody .eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--accent); font-weight:600 }
+.sheet { background:var(--paper); border:1px solid var(--edge); border-radius:8px }
+.sheet.highlight { border-color:var(--accent) }
+.sheet .row,.relationEntry .row,.questContent .row { gap:5px }
+.sheet .icon,.relationEntry .icon { width:30px; height:30px }
+.sheet .icon svg { width:16px }
+.sheet .row .spacer { flex:auto }
+
+/* Relations */
+.network { container:network / size; position:relative; background:radial-gradient(ellipse at center,transparent 40%,var(--base)),radial-gradient(var(--line) .8px,transparent 1px) center / 19px 19px }
+.networkBoard { width:100%; height:100%; position:relative; overflow:hidden }
+.networkCenter { position:absolute; left:50%; top:50% }
+@container network (height < 512px) or (width < 575px) {
+  .networkBoard { zoom:.86 }
+}
+@container network (height < 442px) or (width < 495px) {
+  .networkBoard { zoom:.72 }
+}
+.networkCenter > svg { position:absolute; left:-1px; top:-1px; overflow:visible }
+.characterNode,.edgeTag { position:absolute; transform:translate(-50%,-50%); padding:0 }
+.characterNode,.characterNode:hover { border:0; background:transparent; border-radius:50% }
+.characterNode .avatar { width:58px; height:58px; font-size:22px; outline:1px solid var(--quiet); border:3px solid var(--paper); box-shadow:0 3px 12px #0002 }
+.characterNode.center .avatar,.characterNode:hover .avatar { outline:2px solid var(--accent); box-shadow:0 0 0 7px var(--glow) }
+.characterNode strong,.edgeTag { background:var(--paper); padding:4px 9px; box-shadow:0 3px 7px #0001; text-overflow:ellipsis; overflow:hidden }
+.characterNode strong { position:absolute; top:calc(100% + 9px); border:1px solid var(--line); border-radius:var(--radius); max-width:154px; font-size:var(--control) }
+.characterNode.above strong { top:auto; bottom:calc(100% + 9px) }
+.characterNode:hover { color:var(--accent); z-index:3 }
+.edgeTag { max-width:112px; display:block; font-size:var(--caption); border:1px solid var(--edge); border-radius:var(--radius); padding:4px 11px }
+.edgeTag:hover { z-index:2; background:var(--glow); outline:1px solid var(--edge) }
+.relationsPane { flex:0 0 clamp(290px,29%,425px); min-width:0; background:var(--paper); border-left:1px solid var(--edge); display:flex; flex-direction:column }
+.relHead { padding:16px var(--gutter); background:var(--chrome); border-bottom:1px solid var(--edge) }
+.relHead select { margin-top:12px; padding-block:8px }
+.relationEntry { padding:13px 0 17px; margin-inline:var(--gutter); border-bottom:1px solid var(--line) }
+.relationEntry b { font-weight:600; margin-left:4px }
+.relationEntry.highlight b { color:var(--accent) }
+.pairNames { display:flex; align-items:center; margin-top:3px; gap:8px; font-size:.96em }
+.pairNames button { display:block; padding:3px 0; max-width:46%; overflow:hidden; text-overflow:ellipsis }
+.pairNames button:hover { color:var(--accent) }
+.pairNames span { color:var(--accent); font-size:1.1em }
+.relationEntry p { margin-top:6px; font-size:var(--control); color:var(--dim) }
+
+/* Events */
+.timeline { padding:34px var(--edgePad); margin:auto; max-width:1160px }
+.eventRow { display:grid; grid-template-columns:minmax(120px,18%) 42px minmax(0,1fr); gap:19px; position:relative }
+.eventRow time { text-align:right; padding-top:21px; font-size:1.04em; color:var(--accent); font-weight:600 }
+.eventDot { border:1px solid var(--quiet); border-radius:50%; background:var(--glow); height:40px; margin-top:12px; color:var(--accent); display:grid; place-items:center }
+.eventRow:not(:last-child) .eventDot:after { content:''; width:1px; position:absolute; top:52px; bottom:-12px; background:var(--quiet) }
+.eventRow .sheet { margin-bottom:22px; padding:16px 23px 21px }
+.eventRow .sheet p { margin-top:10px; color:var(--ink); font-weight:410 }
+.eventRow .linkList { margin-top:15px }
+.eventRow .linkList button { padding:5px 9px; color:var(--dim) }
+.eventRow .linkList svg { width:15px }
+
+/* Quests */
+.questList { flex:0 0 clamp(270px,30%,440px); background:var(--chrome); border-right:1px solid var(--edge) }
+.questList button { width:100%; min-width:0; display:flex; justify-content:flex-start; padding:16px var(--gutter); gap:12px; text-align:left; border-bottom-color:var(--line); border-radius:0 }
+.questList svg { color:var(--accent) }
+.stateBadge,.fieldChip { border-radius:var(--radius); background:var(--layer); font-size:var(--caption); color:var(--dim); padding:4px 8px }
+.stateBadge[data-status="진행 중"] { color:var(--accent) }
+.stateBadge[data-status="완료"] { color:color-mix(in srgb,#199665 75%,var(--ink)) }
+.stateBadge[data-status="실패"] { color:var(--danger) }
+.questPage { background:var(--paper); container-type:inline-size }
+.questContent { margin:auto; display:flex; flex-direction:column; max-width:930px; padding:clamp(22px,3.6vw,64px); gap:24px }
+.questContent select { margin-right:8px }
+/* Templates and maps */
+.collectionGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr)); padding:26px var(--edgePad); gap:20px }
+.collectionGrid .sheet { display:flex; flex-direction:column; min-width:0 }
+.templateSheet { padding:18px 22px 21px; gap:16px }
+.templateSheet .linkList { gap:7px; align-items:flex-start; align-content:start; flex:1; margin-bottom:8px }
+.templateSheet h3,.mapSheet .lineText strong { font-size:var(--heading) }
+.templateSheet > button { align-self:start; color:var(--accent) }
+.mapSheet { overflow:hidden }
+.mapSheet > button { flex-direction:column; border-radius:0; align-items:stretch; border:0; padding:0; text-align:left }
+.mapSheet img { width:100%; height:185px; object-fit:cover }
+.mapSheet .lineText { gap:6px; padding:6px 18px 0 }
+.mapSheet .row { padding:5px 14px 12px 18px }
+@media(max-width:980px) {
+  .toolHeading,.toolTabs { gap:6px }
+  .toolTabs button { padding-inline:10px }
+  .toolHeading .searchBox { flex-basis:185px }
+  .toolHeading select { padding-inline:5px }
+  .questList button { padding-inline:13px; gap:8px }
+  .eventRow { gap:12px }
+  .relHead,.relHint { padding-inline:14px }
+  .relationEntry { margin-inline:14px }
+}

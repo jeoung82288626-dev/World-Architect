@@ -1,0 +1,137 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace WorldArchitect;
+
+// The host and all download handlers are compiled unmodified. Resolve this type
+// locally in the disposable test assembly instead of opening a modal system picker.
+internal sealed class SaveFileDialog
+{
+    public string FileName {get; set;} = "";
+    public string DefaultExt {get; set;} = "";
+    public bool OverwritePrompt {get; set;}
+    public bool AddExtension {get; set;}
+    public string Filter {get; set;} = "";
+    public bool? ShowDialog(Window owner)
+    {
+        Runner.Report("Picker " + FileName + " · " + DefaultExt);
+        if (!OverwritePrompt || !AddExtension || !Filter.Contains(DefaultExt) ||
+            !FileName.EndsWith(DefaultExt) || DefaultExt is not (".walib" or ".wa.json" or ".txt")) return false;
+        FileName = Path.GetFullPath("검증용 예시" + DefaultExt);
+        Runner.Report("Suggested format " + DefaultExt);
+        return true;
+    }
+}
+
+internal static class Runner
+{
+    internal static void Report(string line) => File.AppendAllText("result.txt",line + Environment.NewLine);
+
+    [STAThread]
+    public static int Main()
+    {
+        var folder = Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER");
+        if (folder != Path.GetFullPath("isolated") || Directory.Exists(folder) ||
+            !new DirectoryInfo(Environment.CurrentDirectory).Name.StartsWith("wpf-check-")) return 3;
+        using var timeout = new System.Threading.Timer(_ => Environment.Exit(9), null, 90000, Timeout.Infinite);
+        var app = new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
+        var window = new MainWindow { WindowStartupLocation=WindowStartupLocation.Manual,
+            Left=-21000,Top=-21000,ShowInTaskbar=false,ShowActivated=false,Opacity=0 };
+        var browser = window.Browser;
+        browser.CreationProperties = new CoreWebView2CreationProperties {UserDataFolder=folder};
+        bool logging = false;
+        async Task Click(string selector)
+        {
+            var sel = JsonSerializer.Serialize(selector);
+            for (int i=0; i<160; i++)
+            {
+                await Task.Delay(100);
+                if (browser.CoreWebView2 == null || window.Title == "World Architect") continue;
+                if (!logging) {
+                    browser.CoreWebView2.PermissionRequested += (_,req) => Report("Request " + req.PermissionKind);
+                    browser.CoreWebView2.DownloadStarting += (_,d) => Report("Download " + Path.GetFileName(d.ResultFilePath));
+                    logging = true;
+                }
+                var xy = await browser.ExecuteScriptAsync(
+                    "(()=>{const b=document.querySelector("+sel+");if(!b || b.disabled) return null;"+
+                    "const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;"+
+                    "return r.width && b.contains(document.elementFromPoint(x,y))?[x,y]:null;})()");
+                if (xy=="null") continue;
+                var p = JsonSerializer.Deserialize<double[]>(xy)!;
+                // Deliver an actual input gesture to this embedded view only. Synthetic
+                // DOM clicks do not activate WebView2's repeated-download permission.
+                foreach (var type in new[]{"mousePressed","mouseReleased"})
+                    await browser.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",
+                        JsonSerializer.Serialize(new {type,x=p[0],y=p[1],button="left",clickCount=1}));
+                Report("Selected " + selector);
+                return;
+            }
+            throw new TimeoutException("No button " + selector);
+        }
+        async Task<string> Saved(string ext)
+        {
+            var file = Path.GetFullPath("검증용 예시" + ext);
+            for(int i=0;i<150;i++) {
+                await Task.Delay(100);
+                if (File.Exists(file) && new FileInfo(file).Length > 100) {
+                    Report("Saved " + ext + " " + new FileInfo(file).Length + " bytes");
+                    return file;
+                }
+            }
+            throw new TimeoutException("No export " + ext + " " + await browser.ExecuteScriptAsync(
+                "document.querySelector('#toast')?.textContent"));
+        }
+        app.Startup += async (_,_) =>
+        {
+            try {
+                Report("WPF test with disposable WebView2 profile");
+                window.Show();
+                const string submit = "#dialog button[type=submit]";
+                await Click("[data-action=exportShelf]");
+                if (!Directory.Exists(folder)) throw new IOException("Missing private test profile");
+                await Click(submit);
+                var walib = await Saved(".walib");
+                using (var stream = File.OpenRead(walib)) {
+                    var prefix = new byte[8];
+                    stream.ReadExactly(prefix);
+                    if (!prefix.SequenceEqual("WALIB001"u8.ToArray())) throw new IOException("Invalid archive");
+                }
+                await Click("[data-action=worldMenu]");
+                await Click("#dialog [data-action=export]");
+                var json = await Saved(".wa.json");
+                using(var data = JsonDocument.Parse(File.ReadAllBytes(json))) {
+                    if (data.RootElement.GetProperty("world").GetProperty("people").GetArrayLength()!=6)
+                        throw new IOException("Unexpected sample");
+                }
+                await Click("[data-action=worldMenu]");
+                await Click("#dialog [data-action=printText]");
+                File.WriteAllText("검증용 예시.txt","old");
+                await Click(submit);
+                var txt=await Saved(".txt");
+                if (!File.ReadAllText(txt).Contains("아르카디아") || Directory.GetFiles(".",".wa-*.tmp").Length!=0)
+                    throw new IOException("Invalid manuscript or orphaned stage");
+                Report("PASS Native .walib, .wa.json and .txt including overwrite");
+                await Click("[data-action=openWorld]");
+                await Click(".marker.regions[data-key=capital]");
+                await Click(".entityList [data-action=people][data-key=kai]");
+                for(int i=0;i<100;i++) {
+                    await Task.Delay(80);
+                    if(await browser.ExecuteScriptAsync(
+                        "!!document.querySelector('.detailTitle') && !!document.querySelector('.marker.people.chosen')")=="true") {
+                        Report("PASS WebView2 initial map, region and selected character");
+                        break;
+                    }
+                    if(i==99) throw new TimeoutException("Map and character did not render");
+                }
+                window.Close();
+                app.Shutdown(0);
+            } catch (Exception ex) {
+                Report(ex.ToString());
+                app.Shutdown(1);
+            }
+        };
+        return app.Run();
+    }
+}

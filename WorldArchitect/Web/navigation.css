@@ -1,0 +1,73 @@
+/* Keyboard search and large collections */
+.pager {
+  display:flex; align-items:center; gap:3px; position:sticky; top:0; z-index:2;
+  padding:5px 8px; border-bottom:1px solid var(--edge); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+.pager select { width:auto; padding:3px; font-size:var(--caption) }
+.pager .icon { width:27px; height:28px }
+.pager small { font-size:min(13px,var(--caption)) }
+.connections .linkOptions { max-height:250px }
+.connections label { border-bottom:1px solid var(--line); gap:9px }
+.connections label small { margin-left:auto }
+.connections label:hover { background:var(--hover) }
+.marker.pinGroup {
+  display:grid; place-items:center; transform:translate(-50%,-50%); font-weight:680;
+  border-radius:24px; padding:0 9px; min-width:38px; height:38px; background:#20354b!important;
+  border:2px solid #fff2d4; font-size:var(--control); box-shadow:0 0 0 3px #1a2f4380,0 2px 6px #0005;
+}
+.marker.pinGroup:is(.hot,:hover,:focus-visible) { background:#80501f!important; outline:3px solid #ffe0a8 }
+.marker.chosen { z-index:3 }
+dialog.finder { width:min(630px,92vw) }
+.finder .modalBody { padding:0; gap:0; overflow:hidden }
+.finder .searchBox { margin:16px 22px 10px; font-size:var(--size) }
+.finder .searchBox input { padding-block:11px }
+.findFilters,.findHint { display:flex; align-items:center; font-size:var(--caption); color:var(--dim) }
+.findFilters { gap:16px; padding:0 22px 13px; border-bottom:1px solid var(--edge) }
+.findFilters select { width:auto; padding:5px 9px; font-size:var(--control) }
+#found { margin-left:auto }
+.finder .results { display:block; overflow:auto; height:clamp(130px,90vh - 264px,430px); flex:0 1 auto }
+.finder .results [data-action] { width:100%; padding:11px 22px; border-radius:0; border-bottom:1px solid var(--line); text-align:left }
+.finder .results .current { color:var(--accent); background:var(--glow); box-shadow:inset 3px 0 var(--accent) }
+.finder .results .lineText small { margin-left:0 }
+.finder .results .lineText strong { white-space:nowrap }
+.finder .results .empty { height:100% }
+.finder .pager { padding-inline:22px; background:var(--chrome) }
+.findHint { padding:11px 22px; border-top:1px solid var(--edge); background:var(--chrome); gap:6px }
+kbd { font:550 var(--caption)/1.2 var(--font); color:var(--ink); padding:2px 5px; border:1px solid var(--edge); border-radius:4px; background:var(--paper) }
+.findHint kbd:nth-child(n+3) { margin-left:12px }
+.listTools { gap:7px; align-items:stretch }
+.listTools .primary { flex-shrink:0 }
+.listTools .searchBox { flex:1; min-width:0 }
+#listFilter { width:35px; height:auto }
+#listFilter.filtered,#listFilter[aria-expanded=true] { background:var(--glow); border-color:var(--accent); color:var(--accent) }
+.filterRow { display:flex; align-items:center; gap:6px; padding:1px var(--pad) 10px }
+.filterRow select { padding:6px 4px; min-width:0; flex:1; font-size:var(--control) }
+.filterRow .compact { font-size:var(--caption); color:var(--dim); padding-inline:6px }
+.top .saved { display:flex; align-items:center; gap:6px; border-right:1px solid var(--edge); border-radius:0; padding:5px 12px; margin-right:4px }
+.top .saved svg { color:var(--accent) }
+.top .saved:hover { color:var(--ink); background:var(--hover) }
+.worldCard:focus-within { box-shadow:inset 3px 0 var(--accent) }
+.worldCard .worldOpen:focus-visible { outline-offset:-3px }
+.entityRow.hot,.entityRow.active { box-shadow:inset 3px 0 var(--accent) }
+.entityRow .lineText strong { letter-spacing:-.018em }
+.explorer .entityRow .lineText small { font-variant-numeric:tabular-nums }
+.detail .prose p { line-height:1.85; text-wrap:pretty }
+.detail .prose { max-width:72ch }
+.licenses pre { max-height:310px; overflow:auto; white-space:pre-wrap; font:13px/1.5 Consolas,monospace }
+#app[aria-busy="true"] { cursor:progress }
+#app[aria-busy="true"]::after { content:attr(data-transfer); position:fixed; inset:0;
+  display:grid; place-items:center; background:color-mix(in srgb,var(--base) 80%,transparent);
+  font-weight:650; font-size:var(--heading); z-index:100 }
+@media (max-width:1100px) {
+  .top .saved { padding-inline:7px }
+  .top .saved span { display:none }
+  .listTools .primary { padding-inline:8px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open] form,.detailTitle,.vaultIntro { animation:appear .14s ease-out }
+  .entityRow,.worldCard { transition:background-color .12s, border-color .12s }
+}
+@keyframes appear { from { opacity:.62; transform:translateY(3px) } to { opacity:1; transform:none } }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important }
+}
