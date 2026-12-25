@@ -7,7 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <Product>World Architect</Product>
-    <Version>0.8.2</Version>
+    <Version>0.11.0</Version>
+    <!-- MSI creation and upgrade checks use the same numeric product version. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Description>World Architect · 지도 기반 세계관 편집기</Description>
     <ApplicationIcon>WorldArchitect.ico</ApplicationIcon>
   </PropertyGroup>
@@ -15,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <Content Include="Web\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Web\ai-tools.json" LogicalName="WorldArchitect.Tools" />
   </ItemGroup>
 
 </Project>

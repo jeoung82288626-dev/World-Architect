@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace WorldArchitect;
+internal static class AiCheck
+{
+    public static async Task Run(string exe, WebView2 browser, Func<string,Task> click)
+    {
+        async Task AssertEventually(string expression)
+        {
+            for (int i=0; i<100; i++)
+            {
+                if ((await browser.ExecuteScriptAsync(expression))=="true") return;
+                await Task.Delay(50);
+            }
+            throw new Exception("Timeout " + expression);
+        }
+        const string review = "#dialog [name=review]";
+        const string submit = "#dialog button[type=submit]";
+        await click("[data-action=worldMenu]");
+        await click("[data-action=assistant]");
+        await click(submit);
+        await AssertEventually("!!document.querySelector('#aiBadge')");
+        Runner.Report("PASS Local opt-in");
+        var config = new ProcessStartInfo(exe,"--mcp") {
+            RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+            UseShellExecute=false,CreateNoWindow=true,
+            StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=new UTF8Encoding(false)
+        };
+        using var proc=Process.Start(config)!;
+        int id=0;
+        async Task<JsonNode> Request(string method, object args)
+        {
+            await proc.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new {jsonrpc="2.0",id=++id,method,@params=args}));
+            var raw=await proc.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(14));
+            if (raw==null) throw new Exception("MCP disconnected");
+            var reply=JsonNode.Parse(raw)!;
+            if ((int)reply["id"]! != id) throw new Exception("Wrong request id");
+            return reply;
+        }
+        async Task<JsonNode> Call(string name,object arguments, bool expectError=false)
+        {
+            var response=await Request("tools/call",new {name,arguments});
+            var data=response["result"]!;
+            var msg=(string)data["content"]![0]!["text"]!;
+            if ((bool)data["isError"]! != expectError) throw new Exception(name+" unexpected result "+msg);
+            return expectError?data:JsonNode.Parse(msg)!;
+        }
+        try
+        {
+            var init=await Request("initialize",new {protocolVersion="2025-06-18",capabilities=new{},clientInfo=new{name="wa-test",version="1"}});
+            if ((string)init["result"]!["protocolVersion"]! != "2025-06-18") throw new Exception("Bad negotiation");
+            await proc.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+            var tools=(await Request("tools/list",new{}))["result"]!["tools"]!.AsArray();
+            if (tools.Count!=13) throw new Exception("Unexpected tools");
+            if ((await Request("tools/call",new{name="apply_changes",arguments=new{}}))["error"]==null) throw new Exception("Approval tool should not exist");
+            var world=await Call("world_overview",new{});
+            var context=(string)world["context"]!;
+            if ((string)world["name"]! != "아르카디아") throw new Exception("Wrong world");
+            var map=await Call("get_map",new {context,regionId="capital",kind="people"});
+            if ((int)map["total"]! != 3) throw new Exception("Map search");
+            var hits=await Call("search_records", new {context,query="카이",kind="people"});
+            if ((string)hits["items"]![0]!["id"]! != "kai") throw new Exception("Korean search");
+            var history=await Call("get_timeline",new{context,recordId="kai"});
+            if ((int)history["total"]! != 1) throw new Exception("Timeline links");
+            var person=await Call("get_record",new{context,id="kai"});
+            if (person.ToString().Contains("왕관의 문양") || person.ToString().Contains("27세")) throw new Exception("Private data");
+            var summary=await Call("get_briefing",new{context});
+            if ((string)summary["sources"]![0]!["id"]! != "kai" || summary.ToString().Contains("왕관의 문양"))
+                throw new Exception("Selection or redaction");
+            var trace=await Call("trace_connections",new{context,fromId="kai",toId="noa",mode="people"});
+            if (trace["steps"]!.AsArray().Count!=2) throw new Exception("Relation path");
+            var checks=await Call("check_consistency",new{context});
+            if (checks["conflicts"]==null) throw new Exception("Checks unavailable");
+            var plot=await Call("explore_plot",new {context,recordId="midnight",view="endpoints"});
+            if ((int)plot["endings"]! != 2 || (int)plot["loopEdges"]! != 0) throw new Exception("Incorrect endings");
+            var mentions=await Call("analyze_impact",new {context,recordId="kai",aliases=new[]{"카이"},unlinkedOnly=true});
+            if (!mentions["items"]!.AsArray().Any(x=>(string?)x!["id"]=="archive") || mentions.ToString().Contains("왕관의 문양"))
+                throw new Exception("Missing unlinked mention");
+            var hit=(await Call("find_passages",new {context,recordId="kai",query="왕궁의 남문"}))["items"]![0]!;
+            if ((string)hit["field"]! != "note") throw new Exception("Missing passage");
+            var edit=new {field="note",find="왕궁의 남문",replace="새벽궁의 서문",start=(int)hit["start"]!};
+            var preview=await Call("propose_changes",new {context,preview=true,changes=new object[]{
+                new {kind="quests",values=new{name="잠긴 시계탑",giver="@guide"}},
+                new {kind="people",@ref="@guide",values=new{name="시계탑지기",region="capital"}}
+            }});
+            if ((string)preview["status"]! != "preview" || (int)preview["rows"]![0]!["requires"]![0]! != 2)
+                throw new Exception("Linked preview");
+            Runner.Report("PASS MCP handshake, 13 tools, Korean search, chronology, redaction, briefing, paths, checks, linked preview, evidence, impact and endings");
+            var suggestion=new {context,reason="집필 검토",changes=new object[]{
+                new {kind="people",id="kai",values=new {role="왕실 서기관",textEdits=new[]{edit}}},
+                new {kind="notes",values=new {name="미승인 설정",note="반영하지 않음"}}
+            }};
+            var result=await Call("propose_changes",suggestion);
+            var proposalId=(string)result["proposalId"]!;
+            var status=await Call("proposal_status",new{context,proposalId});
+            if ((string)status["status"]! != "awaiting_author_review") throw new Exception("Not pending");
+            if ((bool)result["saved"]! || (string?)(await Call("get_record",new{context,id="kai"}))["item"]!["role"]!="왕실 기사단장")
+                throw new Exception("Saved before approval");
+            await Call("propose_changes",suggestion,true);
+            await click("#aiBadge");
+            await AssertEventually("document.querySelectorAll('.aiPassage mark').length===2");
+            await AssertEventually("document.querySelector('"+submit+"').disabled && document.querySelectorAll('"+review+"').length===2");
+            await click(review+"[value='0']");
+            await click(submit);
+            await AssertEventually("!document.querySelector('#dialog').open");
+            await Call("get_record", new {context,id="kai"},true);
+            context=(string?)(await Call("world_overview",new{}))["context"]!;
+            if ((string?)(await Call("get_record",new{context,id="kai"}))["item"]!["role"]!="왕실 서기관" ||
+                (await Call("find_passages",new {context,recordId="kai",query="새벽궁의 서문을 지키고 있다."}))["items"]!.AsArray().Count!=1 ||
+                (int)(await Call("search_records",new{context,query="미승인 설정"}))["total"]! != 0)
+                throw new Exception("Approval selection failed");
+            status=await Call("proposal_status",new{context,proposalId});
+            if ((string)status["status"]! != "partially_applied" || (string)status["accepted"]![0]!["id"]! != "kai")
+                throw new Exception("Incorrect decision");
+            await click("[data-action=undo]");
+            await AssertEventually("!!document.querySelector('[data-action=redo]:enabled')");
+            context=(string?)(await Call("world_overview",new{}))["context"]!;
+            if ((string?)(await Call("get_record",new{context,id="kai"}))["item"]!["role"]!="왕실 기사단장" ||
+                (await Call("find_passages",new {context,recordId="kai",query="왕궁의 남문"}))["items"]!.AsArray().Count!=1)
+                throw new Exception("Undo failed");
+            status=await Call("proposal_status",new{context,proposalId});
+            if (!(bool)status["worldChangedSince"]!) throw new Exception("Stale decision");
+            await click("#aiBadge");
+            await click("#aiStop");
+            await Call("world_overview",new{},true);
+            Runner.Report("PASS Original unchanged before review, selective approval, revision guard, undo, disconnect");
+        }
+        finally { proc.StandardInput.Close(); await proc.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(12)); }
+    }
+}

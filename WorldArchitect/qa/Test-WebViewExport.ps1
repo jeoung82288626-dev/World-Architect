@@ -1,7 +1,7 @@
 # Compile a disposable WPF host from the real window sources. Only the file picker
 # is replaced so the test cannot take control of a user's keyboard or desktop.
 [CmdletBinding()]
-param([string] $WebRoot)
+param([string] $WebRoot, [string] $McpExecutable)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $project=Split-Path -Parent $PSScriptRoot
@@ -11,11 +11,12 @@ $root=Join-Path $project ('obj\wpf-check-'+[guid]::NewGuid().ToString('N'))
 if(Test-Path -LiteralPath $root){throw 'Expected a new test folder'}
 [void][IO.Directory]::CreateDirectory($root)
 Write-Output "Work folder $root"
-foreach($file in 'MainWindow.xaml','MainWindow.xaml.cs','AtomicExport.cs') {
+foreach($file in 'MainWindow.xaml','MainWindow.xaml.cs','AtomicExport.cs','AiLink.cs','McpServer.cs') {
     [IO.File]::Copy((Join-Path $project $file),(Join-Path $root $file),$false)
 }
 Copy-Item -LiteralPath $WebRoot -Destination (Join-Path $root 'Web') -Recurse
 [IO.File]::Copy((Join-Path $PSScriptRoot 'WebViewExport.cs.txt'),(Join-Path $root 'Runner.cs'),$false)
+[IO.File]::Copy((Join-Path $PSScriptRoot 'AiCheck.cs.txt'),(Join-Path $root 'AiCheck.cs'),$false)
 $proj=Join-Path $root 'Check.csproj'
 [IO.File]::WriteAllText($proj,@"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -29,6 +30,7 @@ $proj=Join-Path $root 'Check.csproj'
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="$version" />
     <Content Include="Web\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Web\ai-tools.json" LogicalName="WorldArchitect.Tools" />
   </ItemGroup>
 </Project>
 "@)
@@ -36,6 +38,8 @@ dotnet build $proj --configuration Release --source (Join-Path $env:USERPROFILE 
 if ($LASTEXITCODE) {throw 'Test host build failed'}
 $bin=Join-Path $root 'bin\Release\net10.0-windows'
 $profile=Join-Path $root 'isolated'
-$child=Start-Process -FilePath (Join-Path $bin 'Check.exe') -WorkingDirectory $root -WindowStyle Hidden -Environment @{WEBVIEW2_USER_DATA_FOLDER=$profile} -PassThru -Wait
+$envForTest=@{WEBVIEW2_USER_DATA_FOLDER=$profile; WA_QA_MCP=$null}
+if ($McpExecutable) { $envForTest.WA_QA_MCP=(Resolve-Path -LiteralPath $McpExecutable).Path }
+$child=Start-Process -FilePath (Join-Path $bin 'Check.exe') -WorkingDirectory $root -WindowStyle Hidden -Environment $envForTest -PassThru -Wait
 Get-Content -LiteralPath (Join-Path $root 'result.txt') -Encoding utf8
 if ($child.ExitCode) { throw "WebView test failed $($child.ExitCode)" }

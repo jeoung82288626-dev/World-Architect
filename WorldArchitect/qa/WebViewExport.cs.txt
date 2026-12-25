@@ -125,6 +125,8 @@ internal static class Runner
                     }
                     if(i==99) throw new TimeoutException("Map and character did not render");
                 }
+                if (Environment.GetEnvironmentVariable("WA_QA_MCP") is {Length:>0} exe)
+                    await AiCheck.Run(exe,browser,Click);
                 window.Close();
                 app.Shutdown(0);
             } catch (Exception ex) {

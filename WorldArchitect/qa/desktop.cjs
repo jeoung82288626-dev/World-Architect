@@ -6,7 +6,7 @@ let chromium;
 try { ({chromium} = require('playwright')); }
 catch { ({chromium} = require(path.resolve(process.execPath,'../../node_modules/playwright'))); }
 process.chdir(path.resolve(__dirname,'../..'));
-const cases = ['mapMask','firstMap','quarantine','themes08','overview','text','trail','draftTools','desk','archive','recovery','customFields','concurrent','faults','transfer','workflow','appearance','sizes','longNames','workshop','smallWorkshop','images','volume'];
+const cases = ['mapMask','firstMap','assistant','quarantine','themes08','overview','text','trail','draftTools','desk','archive','recovery','customFields','concurrent','faults','transfer','workflow','appearance','sizes','longNames','workshop','smallWorkshop','images','volume'];
 const selected = process.argv.slice(2);
 const target = 'https://worldarchitect.example';
 const output = process.env.WA_QA_OUTPUT;
@@ -50,6 +50,10 @@ async function runCase(browser,name) {
     await submit();};
   try {
     switch(name) {
+    case 'assistant': {
+      await require('./ai-check.cjs')({page,load,open,click,submit,shot,size,errors});
+      break;
+    }
     case 'mapMask':
       await load();await open();
       await require('./atlas-check.cjs').shapes(page);

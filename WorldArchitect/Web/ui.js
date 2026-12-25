@@ -99,13 +99,13 @@ dialog.addEventListener('cancel', e => {
   closeDialog();
 });
 dialog.addEventListener('input', e => {
-  if (!dialog.matches('.archiveDialog,.printDialog') && !e.target.closest('.referenceDesk') && !e.target.matches('input[type=search],[data-index-picker],#writeField,#templateChoice') && $('button[type="submit"]',dialog)) markDirty();
+  if (!dialog.matches('.archiveDialog,.printDialog,.aiPanel') && !e.target.closest('.referenceDesk') && !e.target.matches('input[type=search],[data-index-picker],#writeField,#templateChoice') && $('button[type="submit"]',dialog)) markDirty();
 });
 dialog.addEventListener('keydown', e=>{
   if (!e.isComposing && e.ctrlKey && e.key.toLowerCase()==='s') {
     e.preventDefault();
     const save = $('button[type=submit]',dialog);
-    if (save && !save.disabled && !dialog.classList.contains('smallModal')) save.form.requestSubmit(save);
+    if (save && !save.disabled && !dialog.matches('.smallModal,.aiPanel')) save.form.requestSubmit(save);
   }
 });
 

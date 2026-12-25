@@ -1,8 +1,7 @@
 ﻿<Application x:Class="WorldArchitect.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:WorldArchitect"
-             StartupUri="MainWindow.xaml">
+             xmlns:local="clr-namespace:WorldArchitect">
     <Application.Resources>
          
     </Application.Resources>

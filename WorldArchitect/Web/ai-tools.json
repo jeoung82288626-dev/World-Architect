@@ -1,0 +1,568 @@
+[
+  {
+    "name": "world_overview",
+    "description": "Start here. Get the currently shared world's context, selected record/region, era, maps and counts. Use search_records for further titles.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "search_records",
+    "description": "Find records by spaced Korean text, initials or words across name, region, role and body. Combine filters. Use compact for just IDs and titles. For verbatim quotes use find_passages.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Copy the opaque context from world_overview. Refresh after edits or an era change."
+        },
+        "query": { "type": "string", "maxLength": 160 },
+        "kind": {
+          "type": "string",
+          "enum": ["regions", "people", "places", "notes", "events", "quests", "scenes", "relations", "categories", "maps", "eras"]
+        },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "regionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "relatedTo": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Direct links in either direction." },
+        "stage": { "type": "string", "enum": ["아이디어", "작성 중", "확정", "수정 필요", "보류"] },
+        "status": { "type": "string", "enum": ["미시작", "진행 중", "완료", "실패", "보류"] },
+        "minImportance": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "compact": { "type": "boolean" }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "find_passages",
+    "description": "Find exact, case-sensitive text in saved prose, quest fields and scene choices. Returns non-overlapping matches with original context and UTF-16 start within field for textEdits. Choices are read-only. Continue via nextOffset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": { "type": "string", "maxLength": 80 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["regions","people","places","notes","events","quests","scenes","relations","categories","maps","eras"] },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 40 }
+      },
+      "required": ["context", "query"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+  },
+  {
+    "name": "analyze_impact",
+    "description": "Before revising a record, find both direct links and possible unlinked mentions of its exact name or aliases. Defaults to selection. Treat text matches only as leads and verify with find_passages before editing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": { "type": "string", "maxLength": 80 },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "aliases": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 160 } },
+        "unlinkedOnly": { "type": "boolean" },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 40 }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+  },
+  {
+    "name": "explore_plot",
+    "description": "Follow all outgoing choices from a scene or all next quests from a quest. Defaults to selection. Inspect steps, reachable endings and unfinished branches, or cycle evidence. Conditions are shown, never evaluated.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": { "type": "string", "maxLength": 80 },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "view": { "type": "string", "enum": ["steps", "endpoints", "loops"] },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 40 }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+  },
+  {
+    "name": "get_briefing",
+    "description": "Collect compact evidence for the selected record or 1–8 IDs. Includes diverse linked records and a region's inhabitants' events and quests, with the source of each link. Prefer this to many individual calls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Opaque value from world_overview. Refresh if stale."
+        },
+        "recordIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_record",
+    "description": "Read one saved record, paginate text via textOffset, and inspect links with recorded direction and source. Use get_briefing for multi-record research.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Opaque value from world_overview. Refresh if stale."
+        },
+        "id": { "type": "string", "maxLength": 128 },
+        "textOffset": { "type": "integer", "minimum": 0 },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "required": ["context", "id"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_map",
+    "description": "Explore the active map or region. includeChildren includes nested regions. Set nearId to a visible person/place to rank visible pins by normalized distance on the same map or region illustration. No image data or travel estimates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Copy the opaque context from world_overview. Refresh after edits or an era change."
+        },
+        "mapId": { "type": "string", "maxLength": 128 },
+        "regionId": { "type": "string", "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": ["regions", "people", "places"]
+        },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "nearId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "surface": {
+          "type": "string",
+          "enum": ["map", "region"],
+          "description": "Only with nearId. Defaults to map. Region uses regionPoint on that region's own image."
+        },
+        "includeChildren": {
+          "type": "boolean"
+        }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_timeline",
+    "description": "Return dated events and documents in the author's chronology. Filter by linked record if needed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Copy the opaque context from world_overview. Refresh after edits or an era change."
+        },
+        "recordId": { "type": "string", "maxLength": 128 },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trace_connections",
+    "description": "Find one shortest path with source IDs. story follows narrative links in either direction. people uses only named character relationships. progression strictly follows outgoing scene choices or quest chains. A reversed edge does not imply a reciprocal relationship.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Opaque value from world_overview. Refresh if stale."
+        },
+        "fromId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": {
+          "type": "string",
+          "enum": ["story", "people", "progression"]
+        },
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "includeLocations": {
+          "type": "boolean",
+          "description": "Include structural links like membership, map, category or era in story mode. Default false."
+        }
+      },
+      "required": ["context", "fromId", "toId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "check_consistency",
+    "description": "Check open structural issues including duplicate names, chronology, broken references, quest loops and unreachable scenes. Filter by recordId or level. Report evidence. Review flags are not proof of an error.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Opaque value from world_overview. Refresh if stale."
+        },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "level": {
+          "type": "string",
+          "enum": ["확인", "충돌"]
+        },
+        "offset": { "type": "integer", "minimum": 0 },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "propose_changes",
+    "description": "Validate or send one batch for author review. Never applies directly. Set preview=true to check without queuing. For edits use id and only changes. For new records omit id, give name (events need year, relations need from and to). Use ref like @scout on a new record, then @scout instead of its ID even in earlier rows. No deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Copy the opaque context from world_overview. Refresh after edits or an era change."
+        },
+        "reason": { "type": "string", "maxLength": 400 },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["regions", "people", "places", "notes", "events", "quests", "scenes", "relations", "categories"]
+              },
+              "id": { "type": "string", "maxLength": 128 },
+              "values": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "maxLength": 90 },
+                  "textEdits": {
+                    "type": "array", "minItems": 1, "maxItems": 8,
+                    "description": "Existing records only. Use exact spans from find_passages to preserve the rest of a field. Supply start when repeated. No overlaps or full rewrite of the same field.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": { "type": "string", "enum": ["note","story","condition","objective","reward","success","failure"] },
+                        "find": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                        "replace": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                        "start": { "type": "integer", "minimum": 0 }
+                      },
+                      "required": ["field","find","replace"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 12000,
+                    "description": "Description/body. Quests use objective instead."
+                  },
+                  "role": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Person only."
+                  },
+                  "importance": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "story": {
+                    "type": "string",
+                    "maxLength": 12000,
+                    "description": "People and places only."
+                  },
+                  "birth": { "type": "string", "maxLength": 100 },
+                  "death": { "type": "string", "maxLength": 100 },
+                  "owner": { "type": "string", "maxLength": 100 },
+                  "year": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Events and notes only."
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": ["아이디어", "작성 중", "확정", "수정 필요", "보류"],
+                    "description": "People and notes only."
+                  },
+                  "objective": { "type": "string", "maxLength": 12000 },
+                  "condition": { "type": "string", "maxLength": 12000 },
+                  "reward": { "type": "string", "maxLength": 12000 },
+                  "success": { "type": "string", "maxLength": 12000 },
+                  "failure": { "type": "string", "maxLength": 12000 },
+                  "status": {
+                    "type": "string",
+                    "enum": ["미시작", "진행 중", "완료", "실패", "보류"]
+                  },
+                  "region": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "Region ID for new people/places"
+                  },
+                  "point": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "description": "[x,y] on the world or submap from top left. Never guess a location. Not for region illustrations."
+                  },
+                  "category": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "Category ID for new notes"
+                  },
+                  "giver": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "Person ID for new quests"
+                  },
+                  "location": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "description": "Place or region ID for new quests"
+                  },
+                  "links": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "description": "New people, places, notes, events and scenes only. Targets must be people, regions, places or notes. Use IDs or @refs."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["메인", "서브", "시작", "장면", "결말"],
+                    "description": "Quest type 메인/서브 or scene type 시작/장면/결말."
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "Source person of new relationship."
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "Other person of new relationship."
+                  },
+                  "mutual": {
+                    "type": "boolean",
+                    "description": "Reciprocal relationship, true by default."
+                  },
+                  "quest": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "New scene only. Quest ID or @ref."
+                  },
+                  "event": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "New scene only. Event ID or @ref."
+                  },
+                  "next": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "description": "New quest only. Follow-up quest IDs or @refs."
+                  },
+                  "choices": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": { "type": "string", "maxLength": 90 },
+                        "condition": { "type": "string", "maxLength": 500 },
+                        "target": { "type": "string", "minLength": 1, "maxLength": 128 }
+                      },
+                      "required": ["label", "target"],
+                      "additionalProperties": false
+                    },
+                    "description": "New scene only. Choices link to scenes by ID or @ref."
+                  },
+                  "addNext": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "description": "Append to an existing quest."
+                  },
+                  "addChoices": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": { "type": "string", "maxLength": 90 },
+                        "condition": { "type": "string", "maxLength": 500 },
+                        "target": { "type": "string", "minLength": 1, "maxLength": 128 }
+                      },
+                      "required": ["label", "target"],
+                      "additionalProperties": false
+                    },
+                    "description": "Append choices to an existing scene."
+                  },
+                  "addLinks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+                    "description": "Append related record IDs or @refs to existing people, places, notes, events or scenes. Never removes existing links."
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "^@[a-zA-Z][a-zA-Z0-9_-]{0,31}$",
+                "description": "Optional unique temporary ID for a new record."
+              }
+            },
+            "required": ["kind", "values"],
+            "additionalProperties": false
+          }
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "Return warnings and dependencies without notifying the author or changing anything."
+        }
+      },
+      "required": ["context", "changes"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "proposal_status",
+    "description": "Read current or most recent proposal outcome in this connection. After author review, refresh context and use proposalId. Historical decisions may have been undone. Unknown does not mean accepted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Opaque value from world_overview. Refresh if stale."
+        },
+        "proposalId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]

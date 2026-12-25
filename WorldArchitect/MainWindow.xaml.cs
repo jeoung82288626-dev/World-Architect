@@ -14,6 +14,13 @@ public partial class MainWindow : Window
     private bool saving;
     private int activeDownloads;
     private bool recovering;
+    private AiLink? aiLink;
+
+    private void StopAi()
+    {
+        aiLink?.Dispose();
+        aiLink = null;
+    }
 
     public MainWindow()
     {
@@ -55,14 +62,39 @@ public partial class MainWindow : Window
             web.Settings.IsZoomControlEnabled = false;
             web.Settings.IsSwipeNavigationEnabled = false;
             web.Settings.AreBrowserAcceleratorKeysEnabled = false;
-            web.NavigationStarting += (_, args) => args.Cancel = args.Uri != StartPage;
+            web.NavigationStarting += (_, args) =>
+            {
+                args.Cancel = args.Uri != StartPage;
+                if (!args.Cancel) StopAi();
+            };
             web.NewWindowRequested += (_, args) => args.Handled = true;
             web.DocumentTitleChanged += (_, _) => Title = web.DocumentTitle;
             web.WebMessageReceived += (_, args) =>
             {
                 if (args.Source != StartPage) return;
-                switch (args.TryGetWebMessageAsString())
+                var message = args.TryGetWebMessageAsString();
+                switch (message)
                 {
+                    case "ai:info":
+                        web.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(
+                            new { type = "wa-info", path = Environment.ProcessPath }));
+                        break;
+                    case "ai:start":
+                        StopAi();
+                        try
+                        {
+                            aiLink = new AiLink(web.PostWebMessageAsJson);
+                            web.PostWebMessageAsJson("""{"type":"wa-link","active":true}""");
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            web.PostWebMessageAsJson("""{"type":"wa-link","active":false,"error":"다른 창에서 AI를 사용 중이거나 연결할 수 없습니다. 먼저 다른 창의 연결을 끊어 주세요."}""");
+                        }
+                        break;
+                    case "ai:stop": StopAi(); break;
+                    case string reply when reply.StartsWith("ai:reply:", StringComparison.Ordinal):
+                        aiLink?.Reply(reply["ai:reply:".Length..]);
+                        break;
                     case "editing": editing = true; break;
                     case "idle": editing = false; break;
                     case "saving": saving = true; break;
@@ -101,6 +133,7 @@ public partial class MainWindow : Window
         if (!IsLoaded || recovering ||
             args.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.RenderProcessExited or
                 CoreWebView2ProcessFailedKind.BrowserProcessExited)) return;
+        StopAi();
         recovering = true;
         var canReload = args.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited;
         await System.Windows.Threading.Dispatcher.Yield();
@@ -206,6 +239,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        StopAi();
         Browser.Dispose();
         base.OnClosed(e);
     }

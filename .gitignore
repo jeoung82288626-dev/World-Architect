@@ -8,6 +8,8 @@
 /WorldArchitect/*
 !/WorldArchitect/App.xaml
 !/WorldArchitect/App.xaml.cs
+!/WorldArchitect/AiLink.cs
+!/WorldArchitect/McpServer.cs
 !/WorldArchitect/AssemblyInfo.cs
 !/WorldArchitect/AtomicExport.cs
 !/WorldArchitect/MainWindow.xaml
@@ -21,6 +23,10 @@
 !/WorldArchitect/docs/
 /WorldArchitect/docs/*
 !/WorldArchitect/docs/빌드와검증.md
+!/WorldArchitect/docs/AI-연결.md
+!/WorldArchitect/docs/ai-review.png
+!/WorldArchitect/docs/ai-linked.png
+!/WorldArchitect/docs/ai-passages.png
 !/WorldArchitect/docs/arcadia-map.png
 
 # Local work and backups may contain unpublished stories and private notes.

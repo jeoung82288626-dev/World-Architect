@@ -30,6 +30,7 @@ let trail;
 let grid = false;
 try { grid=localStorage.getItem('shelfView')==='grid'; } catch { /* session only */ }
 let busy = false;
+let assistant;
 let undo = [], redo = [];
 let preferences;
 let style;
@@ -123,6 +124,7 @@ function exportShelf() {
 }
 
 function showLibrary() {
+  assistant?.disconnect();
   closeMap();
   clearRecentMap();
   world = null;
@@ -206,6 +208,7 @@ function drawCards() {
   $('[data-action="layout"]').outerHTML = ib('layout',grid?'List':'Grid2X2',grid?'목록으로 보기':'격자로 보기');
 }
 function start(w, resume) {
+  assistant?.disconnect();
   // A recent note or submap can be opened directly, without painting an intermediate atlas.
   if (!resume) warmMap(w.map);
   else if (resume.kind==='notes') warmMap(null);
@@ -268,6 +271,7 @@ function compose(focus) {
   if (state.focusPerson && !current('people',state.focusPerson)) state.focusPerson = '';
   if (state.category && state.category !== 'uncategorized' && !current('categories',state.category)) state.category = '';
   $('.top').innerHTML = header(world,state,undo.length,redo.length);
+  assistant?.badge();
   const shortcuts = $('.shortcuts');
   if (shortcuts) {
     $('.active',shortcuts)?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -473,7 +477,7 @@ function replace(w) {
   if (world?.id === w.id) activate(w,state.era);
 }
 const protectedGroups = [...Object.keys(kinds),'categories','maps','eras','events','relations','quests','scenes','templates'];
-async function saveLibraryItem(w,remove=false,previous=null) {
+async function saveLibraryItem(w,remove=false,previous=null,checkpointReason='') {
   if (busy) throw new Error('저장 중입니다. 잠시 후 다시 시도하세요.');
   busy = true;
   app.inert = true;
@@ -486,8 +490,9 @@ async function saveLibraryItem(w,remove=false,previous=null) {
         previous.maps.some((m,i)=>m.image!==w.maps[i]?.image) ||
         previous.eras.some((e,i)=>e.backgrounds.some((bg,j)=>bg.image!==w.eras[i]?.backgrounds[j]?.image));
       try {
-        await checkpoint(previous,deleting?'삭제 전':mapChanged?'지도 교체 전':'');
+        await checkpoint(previous,checkpointReason || (deleting?'삭제 전':mapChanged?'지도 교체 전':''));
       } catch {
+        if (checkpointReason) throw new Error('복구 지점을 만들지 못해 수정안을 반영하지 않았습니다. 디스크 공간을 확인하세요.');
         if (!confirm('복구 지점을 만들지 못했습니다. 이번 변경을 복구 지점 없이 저장할까요?'))
           throw new Error('저장을 취소했습니다. 백업 파일을 내보내거나 디스크 여유 공간을 확인하세요.');
       }
@@ -505,7 +510,8 @@ async function saveLibraryItem(w,remove=false,previous=null) {
     window.chrome?.webview?.postMessage('saved');
   }
 }
-async function change(update, after, direction, record) {
+async function change(update, after, direction, record, checkpointReason='') {
+  if (busy && checkpointReason) throw new Error('다른 작업을 저장하고 있습니다. 잠시 후 다시 시도하세요.');
   if (busy) return;
   const history = direction === 'undo' ? undo : redo;
   if (direction && !history.length) return;
@@ -522,7 +528,7 @@ async function change(update, after, direction, record) {
   status.title='저장 중';
   if ($('span',status)) $('span',status).textContent='저장 중';
   try {
-    await saveLibraryItem(next,false,previous);
+    await saveLibraryItem(next,false,previous,checkpointReason);
   } catch (error) {
     status.removeAttribute('aria-busy');
     status.title='저장 실패 · 복구 보관함 열기';
@@ -678,6 +684,7 @@ function worldMenu(w) {
   modal(w.name,`<nav class="menu">
     ${btn('editWorld','Pencil','세계관 및 지도 편집','',w.id)}
     ${world?btn('tool','MapPinned','지도 관리','','maps'):''}
+    ${world?btn('assistant','Link2','AI 연결 및 수정안'):''}
     ${btn('printText','FileText','원고 내보내기','',w.id)}
     ${btn('vault','History','복구 보관함','',w.id)}
     ${btn('export','Download','백업 파일 내보내기','',w.id)}
@@ -694,7 +701,8 @@ function catMenu(item) {
 
 function help() {
   const form = modal('사용 안내',`<div class="help">
-    <p class="muted">World Architect 0.8.2 · Windows x64</p>
+    <p class="muted">World Architect 0.11.0 · Windows x64</p>
+    <h3>AI 연결과 검토</h3><p>작품을 열고 오른쪽 위 세계관 관리에서 ‘AI 연결 및 수정안’을 선택하세요. AI가 검색한 기록은 사용하는 서비스에 전달될 수 있습니다. 작가 메모와 이미지, 직접 만든 추가 항목은 제외합니다. 상단 AI 버튼에서 수정안을 비교하고 원하는 기록만 반영하세요. 연결을 끊거나 서재로 돌아가면 남은 제안은 지워집니다.</p>
     <h3>자료 찾기와 탐색</h3><p>글을 쓰다가 F9를 누르면 같은 세계관의 기록을 오른쪽에서 검색할 수 있습니다. ‘이름 삽입’은 커서 위치에 이름을 넣고, ‘기록 연결’은 연결 목록에 추가합니다. 상단 화살표나 Alt+←, Alt+→로 열어 본 화면을 오가세요. 서재의 최근 기록에서 다음에 바로 이어서 작업할 수 있습니다.</p>
     <h3>백업과 원고</h3><p>서재 전체 백업은 휴지통을 제외한 작품과 이미지를 .walib 파일에 담습니다. 가져오기를 선택하면 원하는 작품만 새 사본으로 복원할 수 있습니다. Ctrl+P로 텍스트 원고를 내보내면 작가 메모와 이미지는 제외됩니다. 공개 전에 본문에도 비밀 설정이 없는지 미리보기로 확인하세요.</p>
     <h3>미니맵</h3><p>지도 왼쪽 아래의 지도 아이콘으로 미니맵을 켜거나 끄세요. 미니맵의 흰 테두리가 현재 보이는 영역입니다. 클릭하거나 끌어서 원하는 위치로 이동할 수 있습니다.</p>
@@ -809,6 +817,7 @@ async function act(action,key) {
   const cat = world && current('categories',key);
   switch (action) {
     case 'home':
+      if (assistant?.hasProposal() && !confirm('미반영 AI 수정안을 버리고 서재로 돌아갈까요?')) break;
       if (navigateAway()) {
         worlds = await transfer('세계관 목록을 여는 중…',readLibrary);
         shelf = 'all';
@@ -834,6 +843,17 @@ async function act(action,key) {
     case 'earlier': travel(-1); break;
     case 'later': travel(1); break;
     case 'worldMenu': worldMenu(w); break;
+    case 'assistant': {
+      if (!world || atlas?.draft) return toast('그리던 경계를 먼저 완료하세요.');
+      if (!assistant) {
+        const {createAssistant}=await import('./ai-panel.js');
+        const {applyRows}=await import('./ai-world.js');
+        assistant??=createAssistant(()=>({world,state,busy}),(proposal,context,indices)=>
+          change(next=>applyRows(next,state.era,proposal,context,indices),null,null,null,'AI 수정안 반영 전'));
+      }
+      if (world) assistant.show();
+      break;
+    }
     case 'star': case 'restore':
       await saveLibraryItem(action === 'star'?{...w,favorite:!w.favorite}:{...w,deleted:false});
       if (action === 'restore') shelf = 'all';
