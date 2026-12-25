@@ -66,3 +66,48 @@ dialog.aiReview { width:min(810px,94vw) }
   .aiAddition { grid-template-columns:5.5em minmax(0,1fr) }
   .aiColumns { grid-auto-flow:row; gap:10px }
 }
+
+dialog.artPanel { width:min(866px,94vw) }
+.artPanel .modalBody { gap:14px; overflow-wrap:anywhere }
+.artPanel .modalBody p,.artStyle p { white-space:pre-wrap; margin:0; line-height:1.6 }
+.artPanel .aiStatus { padding-bottom:10px }
+.artHeading,.artBottom,.artPages,.artFilter,.artRequest { display:flex; align-items:center; gap:12px }
+.artHeading { justify-content:space-between }
+.artHeading h3,.artEmpty h3 { margin:0; font-size:1.1em }
+.artHeading button { flex:none }
+.artHeading small,.artHints,.artPanel .muted,.artEmpty p,.artStyle .muted,.artPages { color:var(--dim); font-size:var(--control) }
+.artCompare { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+.artCompare.paired { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.artCompare figure { margin:0; overflow:hidden }
+.artCompare figcaption { color:var(--dim); font-size:var(--caption); margin-bottom:5px }
+.artCompare .artPreview figcaption { color:var(--accent); font-weight:650 }
+.artCompare img,.artLarge img { display:block; width:100%; height:clamp(220px,38vh,465px); object-fit:contain; background:var(--chrome); border:1px solid var(--edge); border-radius:var(--radius) }
+.artLarge img { height:54vh }
+.artVariants { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:9px }
+.artVariants label { display:flex; align-items:center; gap:9px; flex-direction:row; padding:7px 9px; min-width:0; border:1px solid var(--edge); border-radius:var(--radius); cursor:pointer; font-size:var(--control) }
+.artVariants label:has(:checked) { border-color:var(--accent); background:var(--glow); color:var(--accent) }
+.artVariants span,.artGrid b,.artGrid small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100% }
+.artVariants img,.artRequest img { flex:none; height:54px; width:54px; object-fit:cover; border-radius:4px }
+.artRequest img { width:90px; height:90px }
+.artPrompt summary { font-size:var(--control) }
+.artHints { display:grid; gap:5px }
+.artHints label { margin-top:4px; color:var(--ink) }
+#redraw,#forgetArt { margin-right:auto }
+.artBottom { justify-content:flex-end; border-top:1px solid var(--line); padding-top:14px }
+.artEmpty { display:grid; gap:10px; text-align:center; justify-items:center; padding:42px 0 }
+.artEmpty svg { color:var(--accent) }
+.artFilter input { flex:1; min-width:0 }
+.artFilter select { width:auto; max-width:40% }
+.artPages { justify-content:center }
+.artGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:12px }
+.artGrid button { display:flex; flex-direction:column; gap:6px; align-items:start; min-width:0; padding:7px; border:1px solid var(--line) }
+.artGrid img { width:100%; aspect-ratio:1.45; border-radius:4px; object-fit:cover; background:var(--chrome) }
+.artGrid small { color:var(--dim); font-weight:400 }
+.artStrip { display:flex; overflow-x:auto; gap:8px; margin-block:12px }
+.artStrip button { padding:0; flex:none; overflow:hidden }
+.artStrip img { height:126px; max-width:230px; object-fit:contain }
+@media(max-height:760px) {
+  .artPanel .modalBody { gap:10px; padding:14px 20px }
+  .artCompare img { height:31vh; min-height:158px }
+  .artVariants img { height:40px; width:40px }
+}

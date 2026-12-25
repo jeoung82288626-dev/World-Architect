@@ -1,4 +1,4 @@
-import { $, btn, ib, empty, icon, esc, options } from './ui.js';
+import { $, btn, ib, empty, icon, esc, options, artStrip } from './ui.js';
 import { allItems } from './forms.js';
 import { planFlow } from './flow.js';
 
@@ -67,7 +67,7 @@ function inspector(w,s,nodes,item) {
     <div class="row"><span class="eyebrow">${icon(shapes[item.type])} ${esc(item.type)}</span><span class="spacer"></span>
       ${quest?btn('showQuest','ScrollText','퀘스트 열기','compact outline',item.id):
         ib('editTool','Pencil','장면 편집',item.id)+ib('deleteTool','Trash2','장면 삭제',item.id,'danger')}</div>
-    <h2>${esc(item.name)}</h2>${item.note?`<p>${esc(item.note)}</p>`:''}
+    <h2>${esc(item.name)}</h2>${artStrip(w,quest?'quests':'scenes',item.id)}${item.note?`<p>${esc(item.note)}</p>`:''}
     ${related.length?`<div class="linkList">${related.join('')}</div>`:''}
     <section class="routeBox"><h4>${quest?'후속 퀘스트':item.type==='결말'?'이야기의 끝':'선택지'}</h4>
     ${item.choices.map(c=>`<button class="pathOption" data-action="followStep" data-key="${c.target}">

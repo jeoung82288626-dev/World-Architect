@@ -685,6 +685,7 @@ function worldMenu(w) {
     ${btn('editWorld','Pencil','세계관 및 지도 편집','',w.id)}
     ${world?btn('tool','MapPinned','지도 관리','','maps'):''}
     ${world?btn('assistant','Link2','AI 연결 및 수정안'):''}
+    ${world?btn('artGallery','ImagePlus','AI 그림 보관함 · 작품 화풍'):''}
     ${btn('printText','FileText','원고 내보내기','',w.id)}
     ${btn('vault','History','복구 보관함','',w.id)}
     ${btn('export','Download','백업 파일 내보내기','',w.id)}
@@ -701,7 +702,8 @@ function catMenu(item) {
 
 function help() {
   const form = modal('사용 안내',`<div class="help">
-    <p class="muted">World Architect 0.11.0 · Windows x64</p>
+    <p class="muted">World Architect 0.12.0 · Windows x64</p>
+    <h3>AI 그림 보관함</h3><p>세계관 관리에서 작품 화풍과 색감을 지정하세요. AI를 연결한 뒤 Codex에 “선택한 인물의 초상화를 그려서 보내 줘”라고 요청하면 시안을 검토할 수 있습니다. 선택한 그림만 반영되고 교체 전 원본은 보관함에 남습니다. 생성 설명과 외형 정보는 다음 그림을 위해 AI와 공유합니다.</p>
     <h3>AI 연결과 검토</h3><p>작품을 열고 오른쪽 위 세계관 관리에서 ‘AI 연결 및 수정안’을 선택하세요. AI가 검색한 기록은 사용하는 서비스에 전달될 수 있습니다. 작가 메모와 이미지, 직접 만든 추가 항목은 제외합니다. 상단 AI 버튼에서 수정안을 비교하고 원하는 기록만 반영하세요. 연결을 끊거나 서재로 돌아가면 남은 제안은 지워집니다.</p>
     <h3>자료 찾기와 탐색</h3><p>글을 쓰다가 F9를 누르면 같은 세계관의 기록을 오른쪽에서 검색할 수 있습니다. ‘이름 삽입’은 커서 위치에 이름을 넣고, ‘기록 연결’은 연결 목록에 추가합니다. 상단 화살표나 Alt+←, Alt+→로 열어 본 화면을 오가세요. 서재의 최근 기록에서 다음에 바로 이어서 작업할 수 있습니다.</p>
     <h3>백업과 원고</h3><p>서재 전체 백업은 휴지통을 제외한 작품과 이미지를 .walib 파일에 담습니다. 가져오기를 선택하면 원하는 작품만 새 사본으로 복원할 수 있습니다. Ctrl+P로 텍스트 원고를 내보내면 작가 메모와 이미지는 제외됩니다. 공개 전에 본문에도 비밀 설정이 없는지 미리보기로 확인하세요.</p>
@@ -843,15 +845,21 @@ async function act(action,key) {
     case 'earlier': travel(-1); break;
     case 'later': travel(1); break;
     case 'worldMenu': worldMenu(w); break;
+    case 'artGallery':
     case 'assistant': {
       if (!world || atlas?.draft) return toast('그리던 경계를 먼저 완료하세요.');
       if (!assistant) {
         const {createAssistant}=await import('./ai-panel.js');
         const {applyRows}=await import('./ai-world.js');
         assistant??=createAssistant(()=>({world,state,busy}),(proposal,context,indices)=>
-          change(next=>applyRows(next,state.era,proposal,context,indices),null,null,null,'AI 수정안 반영 전'));
+          change(next=>applyRows(next,state.era,proposal,context,indices),null,null,null,'AI 수정안 반영 전'),
+          (update,reason,target)=>change(update,()=>{
+            if (target?.kind==='regions' && state.region===target.recordId) {
+              state.preferWorld=false; state.oldView=null; render('region');
+            } else render();
+          },null,null,reason));
       }
-      if (world) assistant.show();
+      if (world) action==='artGallery'?assistant.gallery(key):assistant.show();
       break;
     }
     case 'star': case 'restore':

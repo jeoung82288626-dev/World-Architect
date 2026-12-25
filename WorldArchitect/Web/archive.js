@@ -1,4 +1,4 @@
-import {imageSlots, imageFile, prepareBackup, restoredCopy} from './store.js';
+import {imageSlots, imageFile, prepareBackup, restoredCopy, restoreArt} from './store.js';
 
 // WALIB001 + length (little-endian) + SHA-256 of the UTF-8 directory + directory + binary parts.
 // Image bytes are stored directly. Digests are for detecting damage, not proof of authorship.
@@ -35,7 +35,7 @@ export async function createArchive(worlds,progress=()=>{}) {
     delete world.preview;
     delete world.currentEra;
     const images=[];
-    for (const [item,key] of imageSlots(world)) {
+    for (const [item,key] of imageSlots(world,true)) {
       images.push(await append(item[key]));
       item[key]=images.length;
     }
@@ -98,6 +98,7 @@ export async function inspectArchive(blob) {
       requireValid(item[key]===i+1);
       item[key]=await imageFile(await verify(row.images[i]));
     }
+    restoreArt(w,slots);
     return restoredCopy(w);
   }
   return {created,items:items.map(({name,people,notes})=>({name,people,notes})),restore};

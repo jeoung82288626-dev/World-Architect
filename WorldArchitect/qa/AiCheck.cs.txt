@@ -35,7 +35,7 @@ internal static class AiCheck
         async Task<JsonNode> Request(string method, object args)
         {
             await proc.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new {jsonrpc="2.0",id=++id,method,@params=args}));
-            var raw=await proc.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(14));
+            var raw=await proc.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(46));
             if (raw==null) throw new Exception("MCP disconnected");
             var reply=JsonNode.Parse(raw)!;
             if ((int)reply["id"]! != id) throw new Exception("Wrong request id");
@@ -55,7 +55,7 @@ internal static class AiCheck
             if ((string)init["result"]!["protocolVersion"]! != "2025-06-18") throw new Exception("Bad negotiation");
             await proc.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
             var tools=(await Request("tools/list",new{}))["result"]!["tools"]!.AsArray();
-            if (tools.Count!=13) throw new Exception("Unexpected tools");
+            if (tools.Count!=15) throw new Exception("Unexpected tools");
             if ((await Request("tools/call",new{name="apply_changes",arguments=new{}}))["error"]==null) throw new Exception("Approval tool should not exist");
             var world=await Call("world_overview",new{});
             var context=(string)world["context"]!;
@@ -89,7 +89,7 @@ internal static class AiCheck
             }});
             if ((string)preview["status"]! != "preview" || (int)preview["rows"]![0]!["requires"]![0]! != 2)
                 throw new Exception("Linked preview");
-            Runner.Report("PASS MCP handshake, 13 tools, Korean search, chronology, redaction, briefing, paths, checks, linked preview, evidence, impact and endings");
+            Runner.Report("PASS MCP handshake, 15 tools, Korean search, chronology, redaction, briefing, paths, checks, linked preview, evidence, impact and endings");
             var suggestion=new {context,reason="집필 검토",changes=new object[]{
                 new {kind="people",id="kai",values=new {role="왕실 서기관",textEdits=new[]{edit}}},
                 new {kind="notes",values=new {name="미승인 설정",note="반영하지 않음"}}
@@ -124,6 +124,37 @@ internal static class AiCheck
                 throw new Exception("Undo failed");
             status=await Call("proposal_status",new{context,proposalId});
             if (!(bool)status["worldChangedSince"]!) throw new Exception("Stale decision");
+            var brief=await Call("get_image_brief",new {context,kind="people",recordId="kai"});
+            if ((bool)brief["hasPicture"]! || brief.ToString().Contains("왕관의 문양")) throw new Exception("Image brief");
+            object Picture(string path)=>new {context,kind="people",recordId="kai",variants=new[]{
+                new {path,label="왕실 기사단장",prompt="해 질 녘의 왕도에서, 과슈 초상화",appearance="짙은 갈색 머리와 금빛 눈"}
+            }};
+            await Call("propose_images",Picture(@"..\private.png"),true);
+            await Call("propose_images",Picture(@"https://example.invalid/secret.png"),true);
+            await Call("propose_images",Picture(@"C:\elsewhere\image.png"),true);
+            var imagePath=Environment.GetEnvironmentVariable("WA_QA_IMAGE")!;
+            var art=await Call("propose_images",Picture(imagePath));
+            var artId=(string)art["proposalId"]!;
+            if ((bool)art["saved"]! || art.ToString().Contains(imagePath) || (int)art["variants"]![0]!["width"]!<500)
+                throw new Exception("Invalid proposal");
+            if ((bool)(await Call("get_image_brief",new{context,recordId="kai"}))["hasPicture"]!)
+                throw new Exception("Image attached before approval");
+            await Call("propose_changes",suggestion,true);
+            await click("#aiBadge");
+            await AssertEventually("document.querySelector('.artPreview img')?.naturalWidth>500");
+            await click(submit);
+            await AssertEventually("!document.querySelector('#dialog').open");
+            context=(string)(await Call("world_overview",new{}))["context"]!;
+            brief=await Call("get_image_brief",new{context,recordId="kai"});
+            if (!(bool)brief["hasPicture"]! || (string)brief["appearance"]! != "짙은 갈색 머리와 금빛 눈" ||
+                brief.ToString().Contains(imagePath) || brief.ToString().Contains("data:image")) throw new Exception("Appearance after review");
+            var reviewed=await Call("proposal_status",new{context,proposalId=artId});
+            if ((string)reviewed["status"]! != "applied") throw new Exception("Missing image approval");
+            await click("[data-action=undo]");
+            await AssertEventually("!!document.querySelector('[data-action=redo]:enabled')");
+            context=(string)(await Call("world_overview",new{}))["context"]!;
+            if ((bool)(await Call("get_image_brief",new{context,recordId="kai"}))["hasPicture"]!) throw new Exception("Image undo failed");
+            Runner.Report("PASS generated image, path restrictions, shared buffer preview, approval, visual traits, status, undo");
             await click("#aiBadge");
             await click("#aiStop");
             await Call("world_overview",new{},true);

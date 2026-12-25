@@ -1,7 +1,7 @@
 # Compile a disposable WPF host from the real window sources. Only the file picker
 # is replaced so the test cannot take control of a user's keyboard or desktop.
 [CmdletBinding()]
-param([string] $WebRoot, [string] $McpExecutable)
+param([string] $WebRoot, [string] $McpExecutable, [string] $GeneratedImage)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $project=Split-Path -Parent $PSScriptRoot
@@ -11,7 +11,7 @@ $root=Join-Path $project ('obj\wpf-check-'+[guid]::NewGuid().ToString('N'))
 if(Test-Path -LiteralPath $root){throw 'Expected a new test folder'}
 [void][IO.Directory]::CreateDirectory($root)
 Write-Output "Work folder $root"
-foreach($file in 'MainWindow.xaml','MainWindow.xaml.cs','AtomicExport.cs','AiLink.cs','McpServer.cs') {
+foreach($file in 'MainWindow.xaml','MainWindow.xaml.cs','AtomicExport.cs','AiLink.cs','GeneratedArt.cs','McpServer.cs') {
     [IO.File]::Copy((Join-Path $project $file),(Join-Path $root $file),$false)
 }
 Copy-Item -LiteralPath $WebRoot -Destination (Join-Path $root 'Web') -Recurse
@@ -39,6 +39,14 @@ if ($LASTEXITCODE) {throw 'Test host build failed'}
 $bin=Join-Path $root 'bin\Release\net10.0-windows'
 $profile=Join-Path $root 'isolated'
 $envForTest=@{WEBVIEW2_USER_DATA_FOLDER=$profile; WA_QA_MCP=$null}
+if ($GeneratedImage) {
+    $envForTest.WA_QA_IMAGE=(Resolve-Path -LiteralPath $GeneratedImage).Path
+} else {
+    $envForTest.CODEX_HOME=Join-Path $root 'codex-sample'
+    $art=New-Item -Path (Join-Path $envForTest.CODEX_HOME 'generated_images\sample') -ItemType Directory
+    Copy-Item -LiteralPath (Join-Path $project 'docs\kai-sample.png') -Destination $art.FullName
+    $envForTest.WA_QA_IMAGE='sample/kai-sample.png'
+}
 if ($McpExecutable) { $envForTest.WA_QA_MCP=(Resolve-Path -LiteralPath $McpExecutable).Path }
 $child=Start-Process -FilePath (Join-Path $bin 'Check.exe') -WorkingDirectory $root -WindowStyle Hidden -Environment $envForTest -PassThru -Wait
 Get-Content -LiteralPath (Join-Path $root 'result.txt') -Encoding utf8

@@ -9,6 +9,7 @@
 !/WorldArchitect/App.xaml
 !/WorldArchitect/App.xaml.cs
 !/WorldArchitect/AiLink.cs
+!/WorldArchitect/GeneratedArt.cs
 !/WorldArchitect/McpServer.cs
 !/WorldArchitect/AssemblyInfo.cs
 !/WorldArchitect/AtomicExport.cs
@@ -27,6 +28,9 @@
 !/WorldArchitect/docs/ai-review.png
 !/WorldArchitect/docs/ai-linked.png
 !/WorldArchitect/docs/ai-passages.png
+!/WorldArchitect/docs/ai-images.png
+!/WorldArchitect/docs/kai-sample.png
+!/WorldArchitect/docs/kai-prompt.txt
 !/WorldArchitect/docs/arcadia-map.png
 
 # Local work and backups may contain unpublished stories and private notes.

@@ -1,6 +1,7 @@
 import { chronology, mapTitle, questStates } from './model.js';
 import { stages } from './store.js';
 import { passages, impact, plot } from './ai-research.js';
+import { imageBrief, prepareArt, artStatus } from './ai-art.js';
 import { briefing, consistency, trace } from './ai-context.js';
 import { labels, refs, brief, title, check, keys, clip, string, spatial, textFields, validPoint,
   boundary, page, indexFor, find, neighbours, search } from './ai-index.js';
@@ -16,7 +17,7 @@ const tools={
   get_timeline:['recordId'],get_briefing:['recordIds'],
   trace_connections:['fromId','toId','mode','maxSteps','includeLocations'],
   check_consistency:['recordId','level'],propose_changes:['reason','changes','preview'],
-  proposal_status:['proposalId']
+  proposal_status:['proposalId'],get_image_brief:['kind','recordId'],propose_images:['kind','recordId','variants']
 };
 
 function overview(w,state,context,pending) {
@@ -107,11 +108,12 @@ function mapData(w,state,a) {
     ...page(a,rows,near?entry=>({...mapRow(entry.row),distance:+entry.distance.toFixed(6)}):mapRow)};
 }
 
-export function callTool(w,state,context,pending,name,a,decision=null) {
+export function callTool(w,state,context,pending,name,a,decision=null,artRequest=null) {
   check(Object.hasOwn(tools,name),'지원하지 않는 도구입니다.');
-  const paged=!['world_overview','propose_changes','trace_connections','proposal_status'].includes(name);
+  const paged=!['world_overview','propose_changes','trace_connections','proposal_status','get_image_brief','propose_images'].includes(name);
   keys(a,[...tools[name],...(name==='world_overview'?[]:['context']),...(paged?['offset','limit']:[])]);
-  if (name==='world_overview') return overview(w,state,context,pending);
+  if (name==='world_overview') return {...overview(w,state,context,pending),
+    ...(artRequest?{imageRequest:{kind:artRequest.kind,recordId:artRequest.recordId,action:'get_image_brief'}}:{})};
   check(a.context===context && !!context,'세계관이나 시점이 변경되었습니다. world_overview로 새로 확인하세요.');
   for (const k of ['offset','textOffset']) if (k in a) check(Number.isSafeInteger(a[k]) && a[k]>=0);
   if ('limit' in a) check(Number.isInteger(a.limit) && a.limit>0 && a.limit<=40);
@@ -122,7 +124,8 @@ export function callTool(w,state,context,pending,name,a,decision=null) {
   if ('stage' in a) check(stages.includes(a.stage));
   if ('status' in a) check(questStates.includes(a.status));
   if ('minImportance' in a) check(Number.isInteger(a.minImportance) && a.minImportance>=1 && a.minImportance<=5);
-  if ('kind' in a) check(typeof a.kind==='string' && (name==='get_map'?spatial.includes(a.kind):Object.hasOwn(labels,a.kind)));
+  if ('kind' in a && !['get_image_brief','propose_images'].includes(name))
+    check(typeof a.kind==='string' && (name==='get_map'?spatial.includes(a.kind):Object.hasOwn(labels,a.kind)));
   switch(name) {
     case 'search_records': return search(w,a);
     case 'find_passages': return passages(w,a);
@@ -130,6 +133,10 @@ export function callTool(w,state,context,pending,name,a,decision=null) {
     case 'explore_plot': return plot(w,state,a);
     case 'get_record': return details(w,a);
     case 'get_map': return mapData(w,state,a);
+    case 'get_image_brief': return imageBrief(w,state,a,artRequest);
+    case 'propose_images':
+      check(!pending,'이미 검토 중인 제안이 있습니다. 작가가 검토를 마칠 때까지 기다리세요.');
+      return prepareArt(w,context,a);
     case 'get_briefing': return briefing(w,state,a);
     case 'trace_connections': return trace(w,a);
     case 'check_consistency': return consistency(w,a);
@@ -141,8 +148,10 @@ export function callTool(w,state,context,pending,name,a,decision=null) {
       return page(a,timeline,x=>({...brief({kind:x.document?'notes':'events',item:x}),excerpt:clip(x.note,300),era:x.era}));
     }
     case 'proposal_status':
-      if (pending && (!a.proposalId || pending.proposalId===a.proposalId))
-        return summarizeProposal(pending,pending.context===context?'awaiting_author_review':'stale');
+      if (pending && (!a.proposalId || pending.proposalId===a.proposalId)) {
+        const status=pending.context===context?'awaiting_author_review':'stale';
+        return pending.type==='art'?artStatus(pending,status):summarizeProposal(pending,status);
+      }
       if (decision && (!a.proposalId || decision.proposalId===a.proposalId))
         return {...decision,worldChangedSince:w.revision!==decision.revision};
       return {status:'unknown',message:'현재 연결에서 확인 가능한 수정안이 없습니다. 반영 여부를 추측하지 마세요.'};

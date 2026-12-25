@@ -22,12 +22,12 @@ const proposal=(...changes)=>call('propose_changes',{changes});
 
 test('each advertised read tool uses only approved saved fields and never exposes a private match',async()=>{
   const tools=JSON.parse(await readFile(new URL('../Web/ai-tools.json',import.meta.url),'utf8'));
-  assert.equal(tools.length,13);
-  assert.equal(new Set(tools.map(t=>t.name)).size,13);
+  assert.equal(tools.length,15);
+  assert.equal(new Set(tools.map(t=>t.name)).size,15);
   const examples={get_record:{id:'kim'},get_briefing:{recordIds:['kim','bell']},trace_connections:{fromId:'kim',toId:'bell'},
-    find_passages:{query:'unshared'},analyze_impact:{recordId:'kim'},explore_plot:{recordId:'last'}};
+    find_passages:{query:'unshared'},analyze_impact:{recordId:'kim'},explore_plot:{recordId:'last'},get_image_brief:{recordId:'kim'}};
   for (const t of tools) {
-    if (t.name==='propose_changes') continue;
+    if (['propose_images','propose_changes'].includes(t.name)) continue;
     assert.equal(t.annotations.readOnlyHint,true);
     const result=call(t.name,examples[t.name]||{});
     assert.doesNotMatch(JSON.stringify(result),/unshared|secret|images/);

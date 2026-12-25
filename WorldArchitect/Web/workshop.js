@@ -1,4 +1,4 @@
-import { $, esc, icon, ib, btn, options, empty, media } from './ui.js';
+import { $, esc, icon, ib, btn, options, empty, media, artStrip } from './ui.js';
 import { kinds } from './store.js';
 import { allItems } from './forms.js';
 import { searchBox } from './views.js';
@@ -41,6 +41,7 @@ function timeline(w,s) {
       <article class="sheet ${e.id===s.toolItem?'highlight':''}"><div class="row">
         <h3>${esc(e.name)}</h3><span class="spacer"></span>
         ${e.document?btn('notes','BookOpen','설정 열기','compact subtle',e.id):editButtons(e.id,'사건')}</div>
+        ${e.document?'':artStrip(w,'events',e.id)}
         ${e.note?`<p>${esc(e.note)}</p>`:''}<div class="linkList">${related(records,e.links)}
         ${e.era?btn('switchEra','Map',w.eras.find(era=>era.id===e.era)?.name,'compact outline',e.era):''}</div>
       </article></div>`).join('')}
@@ -70,6 +71,7 @@ function questPage(w,s) {
         <span class="spacer"></span><select aria-label="진행 상태" id="questProgress" data-key="${item.id}">
         ${options(questStates.map(s=>[s,s]),item.status)}</select>${editButtons(item.id,'퀘스트')}</div>
       <h2>${esc(item.name)}</h2>${links?`<div class="linkList">${links}</div>`:''}
+      ${artStrip(w,'quests',item.id)}
       ${chain('이전 퀘스트',previous)}
       ${fields.map(([title,key])=>item[key]?`<section class="prose"><h4>${title}</h4><p>${esc(item[key])}</p></section>`:'').join('')}
       ${chain('후속 퀘스트',next)}

@@ -92,6 +92,9 @@ public partial class MainWindow : Window
                         }
                         break;
                     case "ai:stop": StopAi(); break;
+                    case string transfer when transfer.StartsWith("ai:art:", StringComparison.Ordinal):
+                        if (aiLink != null) _ = aiLink.SendArtAsync(transfer["ai:art:".Length..], web);
+                        break;
                     case string reply when reply.StartsWith("ai:reply:", StringComparison.Ordinal):
                         aiLink?.Reply(reply["ai:reply:".Length..]);
                         break;

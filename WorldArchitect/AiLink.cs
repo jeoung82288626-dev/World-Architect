@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
 
 namespace WorldArchitect;
 
@@ -17,6 +18,8 @@ internal sealed class AiLink : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private TaskCompletionSource<string>? pending;
     private string? requestId;
+    private JsonElement? imageRequest;
+    private CancellationToken requestCancel;
     private bool disposed;
 
     internal AiLink(Action<string> sendToEditor)
@@ -51,7 +54,7 @@ internal sealed class AiLink : IDisposable
     {
         using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, TokenImpersonationLevel.Identification);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(name=="propose_images"?42:10));
         await pipe.ConnectAsync(1200, timeout.Token);
         await WritePacket(pipe, JsonSerializer.Serialize(new { name, arguments }), timeout.Token);
         return await ReadPacket(pipe, timeout.Token);
@@ -71,6 +74,14 @@ internal sealed class AiLink : IDisposable
                     timeout.CancelAfter(TimeSpan.FromSeconds(8));
                     using var call = JsonDocument.Parse(await ReadPacket(server, timeout.Token));
                     if (cancel.IsCancellationRequested) return;
+                    if (call.RootElement.ValueKind == JsonValueKind.Object &&
+                        call.RootElement.TryGetProperty("name", out var tool) && tool.ValueKind == JsonValueKind.String &&
+                        tool.GetString()=="propose_images" && call.RootElement.TryGetProperty("arguments", out var art))
+                    {
+                        timeout.CancelAfter(TimeSpan.FromSeconds(38));
+                        imageRequest = art;
+                        requestCancel = timeout.Token;
+                    }
                     requestId = Guid.NewGuid().ToString("N");
                     pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
                     // Client data is always nested and can never become a WebView control message.
@@ -83,6 +94,7 @@ internal sealed class AiLink : IDisposable
                 finally
                 {
                     pending = null;
+                    imageRequest = null;
                     requestId = null;
                     if (!disposed) server.Disconnect();
                 }
@@ -94,6 +106,36 @@ internal sealed class AiLink : IDisposable
             Dispose();
             try { send("""{"type":"wa-link","active":false,"error":"연결이 끊어졌습니다. 다시 연결해 주세요."}"""); }
             catch (InvalidOperationException) { /* window closing */ }
+        }
+    }
+
+    // The web app first verifies the current context, target and review queue.
+    // Only the in-flight request can ask the native host to load its own files.
+    internal async Task SendArtAsync(string id, CoreWebView2 web)
+    {
+        if (disposed || id != requestId || imageRequest is not JsonElement args) return;
+        imageRequest = null;
+        var cancel = requestCancel;
+        try
+        {
+            string[] inputs = args.GetProperty("variants").EnumerateArray()
+                .Select(x=>x.GetProperty("path").GetString() ?? "").ToArray();
+            var files = await Task.Run(()=>GeneratedArt.ReadAsync(inputs,cancel),cancel);
+            if (disposed || cancel.IsCancellationRequested || id != requestId) return;
+            for (int i=0;i<files.Count;i++)
+            {
+                var item = files[i];
+                using var buffer = web.Environment.CreateSharedBuffer((ulong)item.Bytes.Length);
+                using (var stream = buffer.OpenStream()) stream.Write(item.Bytes);
+                web.PostSharedBufferToScript(buffer,CoreWebView2SharedBufferAccess.ReadOnly,
+                    JsonSerializer.Serialize(new { type="wa-art", id, index=i, mime=item.Mime }));
+            }
+        }
+        catch (Exception)
+        {
+            if (disposed || id != requestId) return;
+            try { send(JsonSerializer.Serialize(new { type="wa-art-error",id })); }
+            catch (Exception) { /* closing */ }
         }
     }
 

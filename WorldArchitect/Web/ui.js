@@ -57,6 +57,13 @@ export function avatar(item) {
     : `<span class="avatar tone${item.name.codePointAt(0) % 5}">${esc([...item.name][0])}</span>`;
 }
 
+export function artStrip(w,kind,id) {
+  const items=w.artwork?.filter(e=>e.kind===kind && e.recordId===id && e.shown);
+  if (!items?.length) return '';
+  return `<div class="artStrip">${items.map(e=>`<button type="button" data-action="artGallery" data-key="${esc(e.id)}" title="${esc(e.label)}">
+    <img loading="lazy" src="${media(e.image)}" alt="${esc(e.label)}"></button>`).join('')}</div>`;
+}
+
 let timer;
 export function toast(message) {
   const box = $('#dialog').open ? $('#formError') : $('#toast');

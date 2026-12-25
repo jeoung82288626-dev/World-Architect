@@ -2,7 +2,7 @@
 
 소설 작가와 게임 기획자를 위한 Windows용 세계관 편집기입니다. 직접 그린 지도를 불러와 지역을 나누고, 인물이 어디에 있는지 표시한 뒤 사건과 퀘스트를 연결할 수 있습니다.
 
-**[World Architect 0.11.0 다운로드](https://github.com/jeoung82288626-dev/World-Architect/releases/tag/v0.11.0)** · Windows x64
+**[World Architect 0.12.0 다운로드](https://github.com/jeoung82288626-dev/World-Architect/releases/tag/v0.12.0)** · Windows x64
 
 시작 메뉴에 등록하려면 MSI를, 설치 없이 실행하려면 EXE를 선택하세요. 두 파일 모두 Microsoft Edge WebView2 Runtime을 사용합니다. 이번 빌드에는 코드 서명이 없습니다. 기존 사용자는 업데이트 전에 **서재 전체 백업**을 권장합니다.
 
@@ -18,6 +18,12 @@
 집필 중에는 `Ctrl+K`로 전체 기록을 검색하고, `F9`로 참고 자료를 열거나 `F8`로 집중 집필을 시작할 수 있습니다. [사용 안내](WorldArchitect/packaging/처음%20읽기.txt)에 단축키와 복구 방법을 정리했습니다.
 
 ## AI와 함께 집필하기
+
+0.12.0에서는 **세계관 관리 → AI 그림 보관함 · 작품 화풍**에서 그림체와 색감을 정하고 Codex가 생성한 그림을 앱에서 직접 검토할 수 있습니다. “카이의 초상화 두 장을 그려서 World Architect에 시안으로 보내 줘”라고 요청해 보세요. 마음에 드는 시안을 반영하면 교체 전 그림도 보관함에 남습니다. 그림을 포함한 백업은 0.12.0 이상에서 복원하세요.
+
+이전 버전의 Codex 도구를 등록했다면 **AI 연결 및 수정안 → 처음 연결할 때**에서 새 실행 파일 경로를 확인하고 [등록 안내](WorldArchitect/docs/AI-연결.md)에 따라 갱신하세요.
+
+![AI 그림 시안을 승인하기 전 검토하는 화면](WorldArchitect/docs/ai-images.png)
 
 Windows용 앱에서 작품을 열고 **세계관 관리 → AI 연결 및 수정안 → 이 세계관 연결**을 선택합니다. 로컬 MCP 도구를 등록한 AI에 “루멘 왕도에 있는 인물을 찾아 새벽궁에서 시작하는 퀘스트를 제안해 줘”라고 요청해 보세요.
 

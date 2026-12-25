@@ -78,6 +78,7 @@ export function openRecordSafely(raw) {
         typeof item.id==='string')) throw new Error();
     }
     if (!w.regions.every(r=>Array.isArray(r.shapes))) throw new Error();
+    validateArt(w,true);
     if (!(w.preview instanceof Blob)) delete w.preview;
     return w;
   } catch {
@@ -139,7 +140,7 @@ export async function imageFile(file) {
   return file.slice(0, file.size, file.type);
 }
 
-export function imageSlots(world) {
+export function imageSlots(world,packing=false) {
   const slots = [[world, 'map']];
   for (const map of world.maps) slots.push([map, 'image']);
   for (const era of world.eras) for (const layer of era.backgrounds) slots.push([layer,'image']);
@@ -150,7 +151,47 @@ export function imageSlots(world) {
       item.images?.forEach((_, index) => slots.push([item.images, index]));
     }
   }
+  if (world.artwork?.length) {
+    // Write an attached picture only once. Slot numbers point into this same
+    // backup and are resolved after its ordinary image files are decoded.
+    const refs=new Map(slots.map(([item,key],i)=>[item[key],i]));
+    for (const entry of world.artwork) {
+      if (packing && refs.has(entry.image)) {
+        entry.imageSlot=refs.get(entry.image);
+        delete entry.image;
+      } else if (!Object.hasOwn(entry,'imageSlot')) slots.push([entry,'image']);
+    }
+  }
   return slots;
+}
+
+export function restoreArt(world,slots) {
+  for (const entry of world.artwork||[]) if (Object.hasOwn(entry,'imageSlot')) {
+    const pair=slots[entry.imageSlot];
+    check(pair && pair[0][pair[1]] instanceof Blob);
+    entry.image=pair[0][pair[1]];
+    delete entry.imageSlot;
+  }
+  validateArt(world,true);
+}
+
+function validateArt(world,local=false) {
+  if (world.artStyle!==undefined) check(world.artStyle && typeof world.artStyle.style==='string' &&
+    world.artStyle.style.length<=600 && typeof world.artStyle.palette==='string' && world.artStyle.palette.length<=300);
+  if (world.artwork===undefined) return;
+  check(Array.isArray(world.artwork));
+  const ids=new Set();
+  for (const e of world.artwork) {
+    check(e && typeof e.id==='string' && /^[\w-]+$/.test(e.id) && !ids.has(e.id) &&
+      ['map','cover','maps','regions','people','places','scenes','events','quests','notes'].includes(e.kind) &&
+      typeof e.recordId==='string' && /^[\w-]*$/.test(e.recordId) && typeof e.shown==='boolean' &&
+      ['ai','original'].includes(e.source) && Number.isFinite(e.created) &&
+      ['name','label','prompt','appearance'].every(k=>typeof e[k]==='string' && e[k].length<=1600));
+    ids.add(e.id);
+    if (local) check(e.image instanceof Blob && e.image.size && !Object.hasOwn(e,'imageSlot'));
+    else if (Object.hasOwn(e,'imageSlot')) check(!Object.hasOwn(e,'image') && Number.isSafeInteger(e.imageSlot) && e.imageSlot>=0);
+    else check(!!e.image);
+  }
 }
 
 function encode(blob) {
@@ -162,13 +203,13 @@ function encode(blob) {
   });
 }
 
-export async function exportWorld(source) {
+export async function worldBackup(source) {
   const world = structuredClone(source);
   delete world.preview;
   // Keep the existing JSON format without allocating one huge base64 string.
   const images = [];
   const token = 'wa-image-' + id() + '-';
-  for (const [item,key] of imageSlots(world)) {
+  for (const [item,key] of imageSlots(world,true)) {
     images.push(item[key]);
     item[key] = token+(images.length-1);
   }
@@ -189,8 +230,11 @@ export async function exportWorld(source) {
     start = match.index+match[0].length;
   }
   parts.push(json.slice(start));
-  const file = new Blob(parts,{type:'application/json'});
-  downloadFile(file,world.name,'.wa.json');
+  return new Blob(parts,{type:'application/json'});
+}
+
+export async function exportWorld(source) {
+  downloadFile(await worldBackup(source),source.name,'.wa.json');
 }
 
 export function downloadFile(file,name,extension) {
@@ -247,6 +291,7 @@ function validateRegion(item,point) {
 }
 
 function validate(world) {
+  validateArt(world);
   const ids = new Set();
   const point = p => Array.isArray(p) && p.length === 2 &&
     p.every(n => Number.isFinite(n) && n >= 0 && n <= 1);
@@ -322,7 +367,8 @@ export async function importWorld(file) {
     world.dismissed ??= [];
   }
   prepareBackup(world);
-  for (const [item, key] of imageSlots(world)) {
+  const slots=imageSlots(world);
+  for (const [item, key] of slots) {
     const uri = item[key];
     check(typeof uri === 'string' && /^data:image\/(png|jpeg|gif|webp|bmp);base64,/i.test(uri));
     const comma = uri.indexOf(',');
@@ -337,5 +383,6 @@ export async function importWorld(file) {
     } catch { throw new Error('백업 파일의 이미지가 손상되었습니다.'); }
     item[key] = await imageFile(new Blob(chunks,{type:uri.slice(5,comma-7)}));
   }
+  restoreArt(world,slots);
   return restoredCopy(world);
 }

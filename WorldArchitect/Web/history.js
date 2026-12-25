@@ -19,5 +19,14 @@ export function copyForChange(source) {
   next.maps.forEach((m,i)=>m.image=source.maps[i].image);
   next.regions.forEach((r,i)=>{if(r.image)r.image=source.regions[i].image;});
   next.eras.forEach((e,i)=>e.backgrounds.forEach((layer,j)=>layer.image=source.eras[i].backgrounds[j].image));
+  if (source.artwork?.length) {
+    // Share immutable image bytes and keep gallery references identical to their attachments.
+    next.artwork.forEach((entry,i)=>entry.image=source.artwork[i].image);
+    if (source.cover) next.cover=source.cover;
+    for (const kind of ['people','places','notes']) source[kind].forEach((r,i)=>{
+      if (r.image) next[kind][i].image=r.image;
+      if (r.images) next[kind][i].images=r.images.slice();
+    });
+  }
   return next;
 }

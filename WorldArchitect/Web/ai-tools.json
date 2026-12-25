@@ -307,6 +307,50 @@
     }
   },
   {
+    "name": "get_image_brief",
+    "description": "Read the recorded description, world style, palette and visual traits. Supply only context for the author's redraw request or selection. For the main map or cover use kind only. Optional referenceOutput is a previous generated path explicitly approved for this redraw. Inspect and use it as a reference image if still available. No library images. Use the built-in image generator next.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": { "type": "string", "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["people","places","regions","notes","scenes","events","quests","map","maps","cover"] },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["context"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+  },
+  {
+    "name": "propose_images",
+    "description": "Send 1–4 newly generated Codex images for ONE target to the author's desktop preview. Get the brief first. Never send private files, URLs or base64. Only the author can choose and attach. Check proposal_status after review. Map and cover are global. Use maps for an existing submap.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "context": { "type": "string", "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["people","places","regions","notes","scenes","events","quests","map","maps","cover"] },
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Required for all except map and cover." },
+        "variants": {
+          "type": "array", "minItems": 1, "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Generated PNG/JPG/WebP under CODEX_HOME/generated_images. Use the output path as returned, or thread-id/file.png. Up to 16 MiB each and 32 MiB total." },
+              "label": { "type": "string", "maxLength": 80, "description": "Short Korean title distinguishing the variant." },
+              "prompt": { "type": "string", "minLength": 1, "maxLength": 1600, "description": "Visual prompt or concise description for future redraws. Never include private notes, paths or credentials." },
+              "appearance": { "type": "string", "maxLength": 600, "description": "Stable physical traits visible in the result for consistent redraws." }
+            },
+            "required": ["path","prompt"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["context","kind","variants"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false }
+  },
+  {
     "name": "propose_changes",
     "description": "Validate or send one batch for author review. Never applies directly. Set preview=true to check without queuing. For edits use id and only changes. For new records omit id, give name (events need year, relations need from and to). Use ref like @scout on a new record, then @scout instead of its ID even in earlier rows. No deletion.",
     "inputSchema": {

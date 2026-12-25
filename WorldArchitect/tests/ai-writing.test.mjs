@@ -200,9 +200,9 @@ test('ill-typed links, forged approvals and unknown inputs leave data untouched'
   assert.equal(JSON.stringify(w),before);
 });
 
-test('only the proposal tool can queue a request',async()=>{
+test('only text and image proposals can queue a request',async()=>{
   const tools=JSON.parse(await readFile(new URL('../Web/ai-tools.json',import.meta.url),'utf8'));
-  assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['propose_changes']);
+  assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['propose_images','propose_changes']);
   assert.ok(tools.every(t=>t.inputSchema.additionalProperties===false));
   assert.ok(tools.every(t=>!t.annotations.destructiveHint));
 });
